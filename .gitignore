@@ -1,0 +1,18 @@
+# Local application state and credentials
+data/
+*.bak
+*.tmp
+.env
+.env.*
+
+# Build outputs and IDE settings
+bin/
+obj/
+.vs/
+*.exe
+*.pdb
+*.user
+*.suo
+test-results.txt
+catfeeder-test-*.json*
+unused-test.json*
