@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 
@@ -7,6 +7,9 @@ namespace CatFeeder {
   static int count;
   static void Check(bool condition,string name) {if(!condition)throw new Exception("FAIL: "+name);count++;}
   static void Denied(Action action,string name) {bool denied=false;try{action();}catch(ArgumentException){denied=true;}catch(InvalidOperationException){denied=true;}Check(denied,name);}
+  static bool HasValue(System.Windows.Forms.DataGridView grid,string column,string value) {
+   return grid.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Any(r=>object.Equals(r.Cells[column].Value,value));
+  }
   public static void Run() {
    string result=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt");
    try {
@@ -25,7 +28,59 @@ namespace CatFeeder {
     var bad=new Schedule{Name="Ошибка",Start=s.Clock.Date,End=s.Clock.Date};bad.Slots.Add(new Slot{Minute=1500,Portion=10});int n=s.Schedules.Count;Denied(delegate{e.SaveSchedule(u,bad,false);},"Invalid schedule rejected");Check(s.Schedules.Count==n,"Invalid import leaves schedules unchanged");
     var template=new Schedule{Name="Шаблон",Start=s.Clock.Date,End=s.Clock.Date};template.Feeders.Add(f.Id);template.Slots.Add(new Slot{Minute=600,Portion=10});e.SaveSchedule(admin,template,true);Check(template.Feeders.Count==0,"Admin imports unassigned template");
     string temp=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catfeeder-test-"+Guid.NewGuid()+".json");try{Storage.Save(s,temp);Storage.Save(s,temp);var loaded=Storage.Load(temp);Check(loaded.Meals.Count==s.Meals.Count&&loaded.Clock==s.Clock&&loaded.Attempts.Sum(x=>x.Given)==s.Attempts.Sum(x=>x.Given),"JSON persistence roundtrip");Check(File.Exists(temp+".bak"),"Backup created");}finally{if(File.Exists(temp))File.Delete(temp);if(File.Exists(temp+".bak"))File.Delete(temp+".bak");}
-    using(var form=new MainForm(e,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unused-test.json"),u)){form.ValidateView(u);Check(true,"Owner UI construction and binding");form.ValidateView(admin);Check(true,"Administrator UI construction and binding");}
+    var alienFeeder=e.AddFeeder(admin,other.Id,"Чужая кормушка","Дозатор");
+    s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=other.Id,Name="Чужой кот",DailyNorm=50});
+    using(var form=new MainForm(e,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unused-test.json"),u)){
+     form.ValidateView(u);Check(true,"Owner UI layout");
+     var feederGrid=form.ViewGrid("Кормушки");var catGrid=form.ViewGrid("Коты");
+     Check(feederGrid.Rows.Count==2&&HasValue(feederGrid,"Название",f.Name)&&HasValue(feederGrid,"Название",screw.Name)&&
+      !HasValue(feederGrid,"Название",alienFeeder.Name)&&!feederGrid.Columns["Id"].Visible,"Feeder labels and owner filter");
+     Check(catGrid.Rows.Count==1&&HasValue(catGrid,"Имя","Барсик"),"Cat profile shown to owner");
+     Check(form.ViewGrid("Пользователи")==null,"User grid not created for owner");
+     var selected=feederGrid.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Single(r=>(int)r.Cells["Id"].Value==screw.Id);
+     feederGrid.CurrentCell=selected.Cells["Название"];
+     f.Name="Кухня";s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Мурка",DailyNorm=55});form.RefreshViewForTests();
+     Check(HasValue(feederGrid,"Название","Кухня")&&(int)feederGrid.CurrentRow.Cells["Id"].Value==screw.Id,"Refresh keeps selection and updated label");
+     Check(catGrid.Rows.Count==2&&HasValue(catGrid,"Имя","Мурка"),"Added cat visible after refresh");
+     form.ValidateView(admin);Check(true,"Admin UI layout");
+     var userGrid=form.ViewGrid("Пользователи");
+     Check(userGrid.Rows.Count==3&&HasValue(userGrid,"Логин","owner")&&HasValue(userGrid,"Логин","admin")&&
+      !userGrid.Columns.Contains("Salt")&&!userGrid.Columns.Contains("Hash"),"Admin grid displays users, not secrets");
+     e.Register(admin,"new-owner","test-password",false);form.RefreshViewForTests();
+     Check(userGrid.Rows.Count==4&&HasValue(userGrid,"Логин","new-owner"),"New owner visible after refresh");
+     Check(form.ViewGrid("Кормушки").Rows.Count==3&&form.ViewGrid("Коты").Rows.Count==3,"Admin sees all entities");
+     form.ValidateView(u);Check(form.ViewGrid("Пользователи")==null,"Returning to owner removes admin grid");
+     var emptyOwner=e.Register(admin,"empty-owner","test-password",false);
+     form.Size=form.MinimumSize;form.ValidateView(emptyOwner);
+     var emptyGrid=form.ViewGrid("Коты");
+     Check(emptyGrid.Rows.Count==0&&emptyGrid.Columns.Contains("Имя"),"Empty grid retains headers at minimum window size");
+     s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=emptyOwner.Id,Name="Первый кот",DailyNorm=45});form.RefreshViewForTests();
+     Check(emptyGrid.Rows.Count==1&&HasValue(emptyGrid,"Имя","Первый кот"),"First cat appears without reopening the tab");
+    }
+    var demoState=new State();var demoEngine=new Engine(demoState);
+    var demoAdmin=demoEngine.Register(null,"demo-admin","demo-pass",true);
+    var demoOwner=demoEngine.Register(demoAdmin,"demo-owner","demo-pass",false);
+    var demoCat=new Cat{Id=demoState.NextId++,OwnerId=demoOwner.Id,Name="Барсик",DailyNorm=60};demoState.Cats.Add(demoCat);
+    var demoFeeder=demoEngine.AddFeeder(demoAdmin,demoOwner.Id,"Кухня","Дозатор");demoFeeder.CatId=demoCat.Id;
+    demoEngine.Refill(demoOwner,demoFeeder,120);
+    Check(OverviewPanel.FeederStatus(demoFeeder)=="Мало корма","Overview warns of low food");
+    var planned=new Schedule{Name="Режим",Start=demoState.Clock.Date,End=demoState.Clock.Date.AddDays(1)};
+    planned.Feeders.Add(demoFeeder.Id);planned.Slots.Add(new Slot{Minute=7*60,Portion=20});
+    planned.Slots.Add(new Slot{Minute=8*60,Portion=30});demoEngine.SaveSchedule(demoOwner,planned,false);
+    var next=OverviewPanel.NextFeeding(demoState,demoOwner,new[]{demoFeeder});
+    Check(next!=null&&next.Time.Hour==8&&next.Grams==30,"Overview skips slots at or before current time");
+    demoEngine.Advance(3600);
+    next=OverviewPanel.NextFeeding(demoState,demoOwner,new[]{demoFeeder});
+    Check(next!=null&&next.Time.Date==demoState.Clock.Date.AddDays(1)&&next.Time.Hour==7&&demoState.Meals.Count==1,"Overview rolls to next day after a scheduled feeding");
+    using(var demoForm=new MainForm(demoEngine,null,demoOwner,true)){
+     demoForm.ValidateView(demoOwner);
+     demoForm.SearchForTests("Кормушки","КУХ");Check(demoForm.ViewGrid("Кормушки").Rows.Count==1,"Search accepts a case-insensitive partial match");
+     demoForm.SearchForTests("Кормушки","Гостиная");Check(demoForm.ViewGrid("Кормушки").Rows.Count==0,"Search hides non-matching feeders");
+     demoForm.SearchForTests("Кормушки","");Check(demoForm.ViewGrid("Кормушки").Rows.Count==1,"Clearing search restores feeders");
+     demoForm.SwitchDemoRole();Check(demoForm.ViewGrid("Пользователи")!=null,"Demo switches to administrator");
+     demoForm.SearchForTests("Пользователи","owner");Check(demoForm.ViewGrid("Пользователи").Rows.Count==1,"Admin can filter login list");
+     demoForm.SwitchDemoRole();Check(demoForm.ViewGrid("Пользователи")==null,"Demo switches back to owner");
+    }
     File.WriteAllText(result,"PASS: "+count+" checks\r\n"+DateTime.Now.ToString("s"));Environment.ExitCode=0;
    } catch(Exception ex) {File.WriteAllText(result,ex.ToString());Environment.ExitCode=1;}
   }
