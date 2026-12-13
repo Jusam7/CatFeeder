@@ -57,6 +57,22 @@ namespace CatFeeder {
    var u=new User {Id=S.NextId++,Login=login,Admin=admin}; Passwords.Set(u,password); S.Users.Add(u); Record(actor,u.Id,0,"Создан пользователь "+login); return u;
   }
   public Feeder AddFeeder(User actor,int owner,string name,string kind) { Admin(actor); if(!S.Users.Any(x=>x.Id==owner&&!x.Admin)) throw new ArgumentException("Выберите владельца."); if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название."); var f=new Feeder {Id=S.NextId++,OwnerId=owner,Name=name,Kind=kind}; S.Feeders.Add(f); Record(actor,owner,f.Id,"Добавлена кормушка "+name); return f; }
+  public void ConfigureFeeder(User actor,Feeder f,string name,int catId,string tags,decimal capacity,decimal dose,decimal rate) {
+   Own(actor,f);
+   if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название.");
+   if(capacity<=0 || capacity<f.Tank) throw new ArgumentException("Вместимость должна вмещать текущий остаток в баке.");
+   if(!S.Cats.Any(c=>c.Id==catId&&c.OwnerId==actor.Id)) throw new ArgumentException("Выберите своего кота.");
+   if(catId!=f.CatId&&f.Bowl>0) throw new ArgumentException("Сменить кота можно после опустошения миски.");
+   if(dose<=0||rate<=0) throw new ArgumentException("Доза и скорость подачи должны быть положительными.");
+   bool fixedDose=f.Kind=="Дозатор";
+   if(fixedDose&&dose>capacity) throw new ArgumentException("Фиксированная доза должна помещаться в бак.");
+   foreach(var schedule in S.Schedules.Where(s=>s.Feeders.Contains(f.Id))) {
+    if(schedule.Slots.Any(slot=>slot.Portion>capacity||(fixedDose&&slot.Portion%dose!=0)))
+     throw new ArgumentException("Настройки несовместимы с порциями в расписании «"+schedule.Name+"».");
+   }
+   f.Name=name.Trim();f.CatId=catId;f.Tags=tags;f.Capacity=capacity;f.Dose=dose;f.Rate=rate;
+   Record(actor,actor.Id,f.Id,"Изменены настройки кормушки");
+  }
   public void Refill(User u,Feeder f,decimal grams) { Own(u,f); if(grams<=0 || f.Tank+grams>f.Capacity) throw new ArgumentException("Количество должно быть положительным и помещаться в бак."); f.Tank+=grams; Record(u,f.OwnerId,f.Id,"Пополнение бака: "+grams+" г"); }
   public void Fault(User u,Feeder f,string fault) { Own(u,f); f.Fault=fault; Record(u,f.OwnerId,f.Id,"Состояние неисправности: "+fault); }
   public void ValidatePortion(Feeder f,decimal p) { if(p<=0 || p>f.Capacity) throw new ArgumentException("Порция должна быть от 1 до вместимости бака."); if(f.Kind=="Дозатор" && p%f.Dose!=0) throw new ArgumentException("Порция дозатора должна быть кратна "+f.Dose+" г."); }
@@ -110,7 +126,7 @@ namespace CatFeeder {
    if(actor.Admin) { if(!imported) throw new ArgumentException("Администратор может импортировать шаблон, но не назначать кормления."); sc.OwnerId=actor.Id; sc.Feeders.Clear(); }
    else { sc.OwnerId=actor.Id; foreach(int id in sc.Feeders) Own(actor,S.Feeders.Single(x=>x.Id==id)); }
    if(string.IsNullOrWhiteSpace(sc.Name)||sc.End.Date<sc.Start.Date||sc.Slots.Count==0) throw new ArgumentException("Проверьте название, даты и пункты расписания.");
-   if(sc.Slots.Any(x=>x.Minute<0||x.Minute>=1440||x.Portion<=0)||sc.Slots.GroupBy(x=>x.Minute).Any(g=>g.Count()>1)) throw new ArgumentException("Неверное время, порция или повторяющееся время.");
+   if(sc.Slots.Any(x=>x==null||x.Minute<0||x.Minute>=1440||x.Portion<=0)||sc.Slots.GroupBy(x=>x.Minute).Any(g=>g.Count()>1)) throw new ArgumentException("Неверное время, порция или повторяющееся время.");
    foreach(int id in sc.Feeders) { var f=S.Feeders.Single(x=>x.Id==id); if(f.CatId==0) throw new ArgumentException("У каждой назначенной кормушки должен быть кот."); foreach(var slot in sc.Slots) ValidatePortion(f,slot.Portion); }
    if(sc.Id==0) { sc.Id=S.NextId++; S.Schedules.Add(sc); } else { var old=S.Schedules.Single(x=>x.Id==sc.Id); if(old.OwnerId!=actor.Id) throw new ArgumentException("Чужое расписание нельзя редактировать."); S.Schedules[S.Schedules.IndexOf(old)]=sc; }
    Record(actor,actor.Id,0,"Сохранено расписание: "+sc.Name);

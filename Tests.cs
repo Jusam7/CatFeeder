@@ -25,13 +25,28 @@ namespace CatFeeder {
     var sc=new Schedule{Name="День",Start=s.Clock.Date,End=s.Clock.Date.AddDays(1)};sc.Feeders.Add(f.Id);sc.Slots.Add(new Slot{Minute=8*60,Portion=10});sc.Slots.Add(new Slot{Minute=9*60,Portion=10});e.SaveSchedule(u,sc,false);e.Advance(3*3600);Check(s.Meals.Count(x=>x.Source.StartsWith("Расписание"))==2,"Accelerated clock crosses every event");e.Advance(60);Check(s.Meals.Count(x=>x.Source.StartsWith("Расписание"))==2,"No duplicate scheduled meals");
     Check(s.Eating.Sum(x=>x.Grams)>0&&f.Bowl>=0,"Eating bounded by available food");Check(s.Attempts.Sum(x=>x.Given)==s.Feeders.Sum(x=>x.Bowl)+s.Eating.Sum(x=>x.Grams),"Mass conservation");
     var screw=e.AddFeeder(admin,u.Id,"Винт","Весы и винт");screw.CatId=cat.Id;e.Refill(u,screw,7);Check(e.Feed(u,screw,13).Given==7&&screw.Tank==0,"Screw supports arbitrary partial portion");Check(e.Feed(u,screw,5).Given==0,"Empty tank");
+    var large=new Schedule{Name="Большая порция",Start=s.Clock.Date,End=s.Clock.Date,
+     Feeders={screw.Id},Slots={new Slot{Minute=600,Portion=20}}};
+    e.ConfigureFeeder(u,screw,"Винт",cat.Id,"",30,10,5);
+    e.SaveSchedule(u,large,false);
+    Denied(delegate{e.ConfigureFeeder(u,screw,"Новое имя",cat.Id,"",10,10,5);},"Feeder settings preserve assigned schedule capacity");
+    Check(screw.Capacity==30&&screw.Name=="Винт","Rejected feeder settings leave existing values intact");
+    Denied(delegate{e.ConfigureFeeder(u,f,f.Name,cat.Id,"",f.Capacity,6,f.Rate);},"Feeder settings preserve assigned schedule dosage");
     var bad=new Schedule{Name="Ошибка",Start=s.Clock.Date,End=s.Clock.Date};bad.Slots.Add(new Slot{Minute=1500,Portion=10});int n=s.Schedules.Count;Denied(delegate{e.SaveSchedule(u,bad,false);},"Invalid schedule rejected");Check(s.Schedules.Count==n,"Invalid import leaves schedules unchanged");
+    bad.Slots[0]=null;
+    Denied(delegate{e.SaveSchedule(u,bad,true);},"Null schedule slot rejected");
     var template=new Schedule{Name="Шаблон",Start=s.Clock.Date,End=s.Clock.Date};template.Feeders.Add(f.Id);template.Slots.Add(new Slot{Minute=600,Portion=10});e.SaveSchedule(admin,template,true);Check(template.Feeders.Count==0,"Admin imports unassigned template");
     string temp=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catfeeder-test-"+Guid.NewGuid()+".json");try{Storage.Save(s,temp);Storage.Save(s,temp);var loaded=Storage.Load(temp);Check(loaded.Meals.Count==s.Meals.Count&&loaded.Clock==s.Clock&&loaded.Attempts.Sum(x=>x.Given)==s.Attempts.Sum(x=>x.Given),"JSON persistence roundtrip");Check(File.Exists(temp+".bak"),"Backup created");}finally{if(File.Exists(temp))File.Delete(temp);if(File.Exists(temp+".bak"))File.Delete(temp+".bak");}
     var alienFeeder=e.AddFeeder(admin,other.Id,"Чужая кормушка","Дозатор");
     s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=other.Id,Name="Чужой кот",DailyNorm=50});
     using(var form=new MainForm(e,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unused-test.json"),u)){
      form.ValidateView(u);Check(true,"Owner UI layout");
+     var analytics=form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
+     Check(analytics.Rows.Count==1,"Analytics displays valid period");
+     form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date.AddDays(-1));
+     Check(analytics.Rows.Count==0&&analytics.Tag!=null,"Invalid period clears previous analytics and shows reason");
+     form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
+     Check(analytics.Rows.Count==1&&analytics.Tag==null,"Valid period restores analytics");
      var feederGrid=form.ViewGrid("Кормушки");var catGrid=form.ViewGrid("Коты");
      Check(feederGrid.Rows.Count==2&&HasValue(feederGrid,"Название",f.Name)&&HasValue(feederGrid,"Название",screw.Name)&&
       !HasValue(feederGrid,"Название",alienFeeder.Name)&&!feederGrid.Columns["Id"].Visible,"Feeder labels and owner filter");
