@@ -61,7 +61,7 @@ namespace CatFeeder {
    var u=e.Register(null,"alice","sample",false);
    var b=e.Register(null,"boris","sample",false);
    e.Activate(u);e.SetSpeed(720);
-   var day=s.Clock.Date;var cat=new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Кот",DailyNorm=30};
+   var day=s.Clock.Date;var cat=new Cat{Id=s.Allocate(s.Cats,x=>x.Id),OwnerId=u.Id,Name="Кот",DailyNorm=30};
    s.Cats.Add(cat);
    var f=e.AddFeeder(u,u.Id,"Дома","Дозатор");f.CatId=cat.Id;e.Refill(u,f,40);
    var g=e.AddFeeder(u,u.Id,"Вторая","Весы и винт");g.CatId=cat.Id;e.Refill(u,g,500);
@@ -125,6 +125,11 @@ namespace CatFeeder {
    string result=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt");
    try {
     var s=new State();var e=new Engine(s);var admin=e.Register(null,"admin","secret123",true);var u=e.Register(null,"owner","secret123",false);var other=e.Register(admin,"other","secret123",false);
+    Check(admin.Id==1 && u.Id==2 && other.Id==3,"User sequence");
+    var legacyIds=Storage.Json().Deserialize<State>("{\"NextId\":80,\"Feeders\":[{\"Id\":4},{\"Id\":5}]}");
+    Check(legacyIds.Allocate(legacyIds.Feeders,x=>x.Id)==6 && legacyIds.Allocate(legacyIds.Cats,x=>x.Id)==1,"Legacy IDs preserved and sequences separated");
+    Check(MainForm.Numbered(new[]{"Кухня","Кухня"}).SequenceEqual(new[]{"1: Кухня","2: Кухня"}),"Duplicate names numbered locally");
+    Check(MainForm.EventText("Кормление #42: выдано 10 г")=="Кормление: выдано 10 г","Legacy log IDs hidden");
     ScenarioTests();e.Activate(u);HardwareTests(u,other);
     Check(!u.Admin && s.Users.Contains(u),"Self registration");
     Denied(delegate{e.Register(null," OWNER ","secret123",false);},"Duplicate login");
@@ -142,7 +147,7 @@ namespace CatFeeder {
     new Engine(daily).Advance(86400);
     Check(daily.Eating.Sum(x=>x.Grams)==60 && daily.Feeders.Last().Bowl==20,"Single daily norm across bowls and midnight");
     Check(Passwords.Check(u,"secret123")&&!Passwords.Check(u,"wrong"),"Password hashing");
-    var cat=new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Барсик",DailyNorm=60};s.Cats.Add(cat);
+    var cat=new Cat{Id=s.Allocate(s.Cats,x=>x.Id),OwnerId=u.Id,Name="Барсик",DailyNorm=60};s.Cats.Add(cat);
     var f=e.AddFeeder(u,u.Id,"Дозатор","Дозатор");f.CatId=cat.Id;
     Denied(delegate{e.Refill(admin,f,10);},"Admin cannot feed/refill");Denied(delegate{e.Feed(other,f,10);},"Owner isolation");
     Denied(delegate{e.Refill(u,f,1001);},"Tank capacity");e.Refill(u,f,100);
@@ -165,7 +170,7 @@ namespace CatFeeder {
     var template=new Schedule{Name="Шаблон",Start=s.Clock.Date,End=s.Clock.Date};template.Feeders.Add(f.Id);template.Slots.Add(new Slot{Minute=600,Portion=10});e.SaveSchedule(admin,template,true);Check(template.Feeders.Count==0,"Admin imports unassigned template");
     string temp=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catfeeder-test-"+Guid.NewGuid()+".json");try{Storage.Save(s,temp);Storage.Save(s,temp);var loaded=Storage.Load(temp);Check(loaded.Meals.Count==s.Meals.Count&&loaded.Clock==s.Clock&&loaded.Attempts.Sum(x=>x.Given)==s.Attempts.Sum(x=>x.Given),"JSON persistence roundtrip");Check(File.Exists(temp+".bak"),"Backup created");}finally{if(File.Exists(temp))File.Delete(temp);if(File.Exists(temp+".bak"))File.Delete(temp+".bak");}
     var alienFeeder=e.AddFeeder(admin,other.Id,"Чужая кормушка","Дозатор");
-    s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=other.Id,Name="Чужой кот",DailyNorm=50});
+    s.Cats.Add(new Cat{Id=s.Allocate(s.Cats,x=>x.Id),OwnerId=other.Id,Name="Чужой кот",DailyNorm=50});
     using(var form=new MainForm(e,Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"unused-test.json"),u)){
      form.ValidateView(u);Check(true,"Owner UI layout");
      var analytics=form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
@@ -174,7 +179,14 @@ namespace CatFeeder {
      Check(analytics.Rows.Count==0&&analytics.Tag!=null,"Invalid period clears previous analytics and shows reason");
      form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
      Check(analytics.Rows.Count==1&&analytics.Tag==null,"Valid period restores analytics");
-     var feederGrid=form.ViewGrid("Кормушки");var catGrid=form.ViewGrid("Коты");
+     var feederGrid=form.ViewGrid("Кормушки");
+     Check(f.Id==1 && cat.Id==1 && sc.Id==1 && m.Id==1,"Independent object sequences");
+     Check(feederGrid.Columns["RowNumber"].DisplayIndex==0 && feederGrid.Rows[0].Cells["RowNumber"].FormattedValue.ToString()=="1","First row numbered");
+     feederGrid.Sort(feederGrid.Columns["Название"],System.ComponentModel.ListSortDirection.Descending);
+     Check(feederGrid.Rows[1].Cells["RowNumber"].FormattedValue.ToString()=="2","Sorted row numbers");
+     form.SearchForTests("Кормушки",screw.Name);
+     Check(feederGrid.Rows.Count==1 && feederGrid.Rows[0].Cells["RowNumber"].FormattedValue.ToString()=="1" && (int)feederGrid.Rows[0].Cells["Id"].Value==screw.Id,"Filtered display retains original ID");
+     form.SearchForTests("Кормушки","");var catGrid=form.ViewGrid("Коты");
      Check(feederGrid.Columns.Contains("Заряд") && feederGrid.Columns.Contains("Износ") && catGrid.Columns.Contains("Ритм"),"Simulation columns");
      Check(feederGrid.Rows.Count==2&&HasValue(feederGrid,"Название",f.Name)&&HasValue(feederGrid,"Название",screw.Name)&&
       !HasValue(feederGrid,"Название",alienFeeder.Name)&&!feederGrid.Columns["Id"].Visible,"Feeder labels and owner filter");
@@ -186,7 +198,7 @@ namespace CatFeeder {
      form.SelectPage("Симуляция");
      Check((int)form.ViewGrid("Симуляция").CurrentRow.Cells["Id"].Value==screw.Id,"Simulation follows selected feeder");
      form.SelectPage("Кормушки");
-     f.Name="Кухня";s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Мурка",DailyNorm=55});form.RefreshViewForTests();
+     f.Name="Кухня";s.Cats.Add(new Cat{Id=s.Allocate(s.Cats,x=>x.Id),OwnerId=u.Id,Name="Мурка",DailyNorm=55});form.RefreshViewForTests();
      Check(HasValue(feederGrid,"Название","Кухня")&&(int)feederGrid.CurrentRow.Cells["Id"].Value==screw.Id,"Refresh keeps selection and updated label");
      Check(catGrid.Rows.Count==2&&HasValue(catGrid,"Имя","Мурка"),"Added cat visible after refresh");
      form.ValidateView(admin);Check(form.ViewGrid("Симуляция")==null,"Admin layout without simulation controls");
@@ -201,13 +213,13 @@ namespace CatFeeder {
      form.Size=form.MinimumSize;form.ValidateView(emptyOwner);
      var emptyGrid=form.ViewGrid("Коты");
      Check(emptyGrid.Rows.Count==0&&emptyGrid.Columns.Contains("Имя"),"Empty grid retains headers at minimum window size");
-     s.Cats.Add(new Cat{Id=s.NextId++,OwnerId=emptyOwner.Id,Name="Первый кот",DailyNorm=45});form.RefreshViewForTests();
+     s.Cats.Add(new Cat{Id=s.Allocate(s.Cats,x=>x.Id),OwnerId=emptyOwner.Id,Name="Первый кот",DailyNorm=45});form.RefreshViewForTests();
      Check(emptyGrid.Rows.Count==1&&HasValue(emptyGrid,"Имя","Первый кот"),"First cat appears without reopening the tab");
     }
     var demoState=new State();var demoEngine=new Engine(demoState);
     var demoAdmin=demoEngine.Register(null,"demo-admin","demo-pass",true);
     var demoOwner=demoEngine.Register(demoAdmin,"demo-owner","demo-pass",false);
-    var demoCat=new Cat{Id=demoState.NextId++,OwnerId=demoOwner.Id,Name="Барсик",DailyNorm=60};demoState.Cats.Add(demoCat);
+    var demoCat=new Cat{Id=demoState.Allocate(demoState.Cats,x=>x.Id),OwnerId=demoOwner.Id,Name="Барсик",DailyNorm=60};demoState.Cats.Add(demoCat);
     var demoFeeder=demoEngine.AddFeeder(demoAdmin,demoOwner.Id,"Кухня","Дозатор");demoFeeder.CatId=demoCat.Id;
     demoEngine.Refill(demoOwner,demoFeeder,120);
     Check(OverviewPanel.FeederStatus(demoFeeder)=="Мало корма","Overview warns of low food");

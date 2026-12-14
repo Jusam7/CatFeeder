@@ -47,7 +47,15 @@ namespace CatFeeder {
  public class Log { public bool Pending; public DateTime Time; public int OwnerId; public int FeederId; public string Actor; public string Text; }
  public class Notice { public bool Pending; public int Id; public int FeederId; public int MealId; public DateTime Time; public string Text; public bool Seen,Closed,Resolved; public string Category; }
  public class State {
-  public int NextId=1; public DateTime Clock=DateTime.Today.AddHours(7); public int Speed=60;
+  // Independent sequences. Legacy files keep all existing IDs and references.
+  public Dictionary<string,int> LastIds=new Dictionary<string,int>();
+  public int Allocate<T>(List<T> rows,Func<T,int> id) {
+   string key=typeof(T).Name;
+   int last;
+   if(!LastIds.TryGetValue(key,out last))last=rows.Select(id).DefaultIfEmpty().Max();
+   return LastIds[key]=checked(last+1);
+  }
+  public DateTime Clock=DateTime.Today.AddHours(7); public int Speed=60;
   public List<User> Users=new List<User>(); public List<Cat> Cats=new List<Cat>(); public List<Feeder> Feeders=new List<Feeder>();
   public List<Schedule> Schedules=new List<Schedule>(); public List<Meal> Meals=new List<Meal>(); public List<Attempt> Attempts=new List<Attempt>();
   public List<Eating> Eating=new List<Eating>(); public List<Log> Logs=new List<Log>(); public List<Notice> Notices=new List<Notice>();
@@ -120,7 +128,7 @@ namespace CatFeeder {
     throw new ArgumentException("Для передачи выберите другого владельца и дождитесь пустой миски.");
    var old=S.Users.Single(x=>x.Id==f.OwnerId);
    // Новый идентификатор отделяет историю прежнего владельца от нового.
-   var device=new Feeder {Id=S.NextId++,OwnerId=recipient.Id,Name=f.Name,Kind=f.Kind,Capacity=f.Capacity,
+   var device=new Feeder {Id=S.Allocate(S.Feeders,x=>x.Id),OwnerId=recipient.Id,Name=f.Name,Kind=f.Kind,Capacity=f.Capacity,
     Tank=f.Tank,BowlCapacity=f.BowlCapacity,Dose=f.Dose,Rate=f.Rate,Battery=f.Battery,Wear=f.Wear,Fault=f.Fault,JamAfter=f.JamAfter};
    Detach(old,f,true,admin);f.Tank=0;S.Feeders.Add(device);
    Record(admin,recipient.Id,device.Id,"Передана кормушка "+device.Name);
@@ -133,7 +141,7 @@ namespace CatFeeder {
   public void ReadNotice(User u,Notice n,bool close) {
    var f=S.Feeders.Single(x=>x.Id==n.FeederId);Own(u,f);
    n.Seen=true;if(close && !n.Resolved)n.Closed=true;
-   Record(u,u.Id,f.Id,(close?"Закрыто":"Просмотрено")+" уведомление №"+n.Id);
+   Record(u,u.Id,f.Id,(close?"Закрыто":"Просмотрено")+" уведомление: "+n.Text);
   }
   void Sync(Feeder f) {
    foreach(var m in S.Meals.Where(x=>x.FeederId==f.Id))m.Pending=false;
@@ -149,7 +157,7 @@ namespace CatFeeder {
    string text=f.Tank<=0?"Бак пуст":"Мало корма";
    if(previous!=null && previous.Text==text)return;
    if(previous!=null)previous.Resolved=true;
-   S.Notices.Add(new Notice{Id=S.NextId++,Category="tank",Pending=f.Offline,FeederId=f.Id,Time=Now(f.OwnerId),Text=text});
+   S.Notices.Add(new Notice{Id=S.Allocate(S.Notices,x=>x.Id),Category="tank",Pending=f.Offline,FeederId=f.Id,Time=Now(f.OwnerId),Text=text});
   }
   public void Record(User u,int owner,int feeder,string text) { S.Logs.Add(new Log {Time=Now(owner),OwnerId=owner,FeederId=feeder,Actor=u==null?"Система":u.Login,Text=text}); }
   public void Own(User u,Feeder f) { if(u==null || u.Admin || f.Archived || f.OwnerId!=u.Id) throw new InvalidOperationException("Управление доступно только владельцу этой кормушки."); }
@@ -160,13 +168,13 @@ namespace CatFeeder {
    login=login.Trim();
    if(login.Length<3 || password.Length<6) throw new ArgumentException("Логин: минимум 3 символа. Пароль: минимум 6 символов.");
    if(S.Users.Any(x=>string.Equals(x.Login,login,StringComparison.OrdinalIgnoreCase))) throw new ArgumentException("Логин уже существует.");
-   var u=new User {Id=S.NextId++,Login=login,Admin=admin}; Passwords.Set(u,password); S.Users.Add(u); Record(actor??u,u.Id,0,"Создан пользователь "+login); return u;
+   var u=new User {Id=S.Allocate(S.Users,x=>x.Id),Login=login,Admin=admin}; Passwords.Set(u,password); S.Users.Add(u); Record(actor??u,u.Id,0,"Создан пользователь "+login); return u;
   }
   public Feeder AddFeeder(User actor,int owner,string name,string kind) {
    if(actor==null || !S.Users.Contains(actor) || (!actor.Admin && actor.Id!=owner))
     throw new InvalidOperationException("Можно добавлять кормушки только для себя.");
    if(kind!="Дозатор" && kind!="Весы и винт") throw new ArgumentException("Выберите тип кормушки.");
-   if(!S.Users.Any(x=>x.Id==owner&&!x.Admin)) throw new ArgumentException("Выберите владельца."); if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название."); var f=new Feeder {Id=S.NextId++,OwnerId=owner,Name=name.Trim(),Kind=kind}; S.Feeders.Add(f); Record(actor,owner,f.Id,"Добавлена кормушка "+name); return f; }
+   if(!S.Users.Any(x=>x.Id==owner&&!x.Admin)) throw new ArgumentException("Выберите владельца."); if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название."); var f=new Feeder {Id=S.Allocate(S.Feeders,x=>x.Id),OwnerId=owner,Name=name.Trim(),Kind=kind}; S.Feeders.Add(f); Record(actor,owner,f.Id,"Добавлена кормушка "+name); return f; }
   public void ConfigureFeeder(User actor,Feeder f,string name,int catId,string tags,decimal capacity,decimal dose,decimal rate,decimal? bowlCapacity=null) {
    Own(actor,f);Connected(f);
    if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название.");
@@ -196,7 +204,7 @@ namespace CatFeeder {
    if(u==null||u.Admin||f.Archived||(!f.Guests.Contains(u.Id)&&u.Id!=f.OwnerId))throw new InvalidOperationException("Нет доступа к кормлению.");
    ValidatePortion(f,grams); if(f.CatId==0) throw new ArgumentException("Сначала привяжите профиль кота."); CheckPortion(f,grams);return CreateMeal(u,f,grams,"Вручную",null); }
   Meal CreateMeal(User u,Feeder f,decimal grams,string source,string key) {
-   var m=new Meal {Id=S.NextId++,FeederId=f.Id,CatId=f.CatId,Time=Now(f.OwnerId),Plan=grams,Source=source,Key=key}; S.Meals.Add(m); Deliver(u,f,m,grams); return m;
+   var m=new Meal {Id=S.Allocate(S.Meals,x=>x.Id),FeederId=f.Id,CatId=f.CatId,Time=Now(f.OwnerId),Plan=grams,Source=source,Key=key}; S.Meals.Add(m); Deliver(u,f,m,grams); return m;
   }
   public Feeder CheckRetry(User u,Meal m) { var f=S.Feeders.Single(x=>x.Id==m.FeederId); Own(u,f);Connected(f);
    if(m.Time.Date!=Now(f.OwnerId).Date || S.Meals.Any(x=>x.CatId==m.CatId && x.Id>m.Id && x.Key!=null))
@@ -250,15 +258,15 @@ namespace CatFeeder {
     f.Tank-=given; f.Bowl+=given; m.Given+=given;
     if(f.Tank==0) Record(u,f.OwnerId,f.Id,"Датчик бака: бак пуст");
    }
-   S.Attempts.Add(new Attempt {Id=S.NextId++,MealId=m.Id,Time=Now(f.OwnerId),Requested=wanted,Given=given,Result=reason});
-   string detail="Кормление #"+m.Id+": выдано "+given+" из "+wanted+" г; "+reason;
+   S.Attempts.Add(new Attempt {Id=S.Allocate(S.Attempts,x=>x.Id),MealId=m.Id,Time=Now(f.OwnerId),Requested=wanted,Given=given,Result=reason});
+   string detail="Кормление: выдано "+given+" из "+wanted+" г; "+reason;
    if(f.Kind!="Дозатор" && given>0) detail+="; расчётное время мотора "+(given/f.Rate).ToString("0.##")+" с";
    Record(u,f.OwnerId,f.Id,detail);
    if(given>0 || f.Tank<=0)Supply(f);
    for(int i=firstLog;i<S.Logs.Count;i++)S.Logs[i].Pending=pending;
    if(m.Given<m.Plan) {
     var notice=S.Notices.LastOrDefault(x=>x.MealId==m.Id && !x.Closed && !x.Resolved);
-    if(notice==null){notice=new Notice{Id=S.NextId++,FeederId=f.Id,MealId=m.Id};S.Notices.Add(notice);}
+    if(notice==null){notice=new Notice{Id=S.Allocate(S.Notices,x=>x.Id),FeederId=f.Id,MealId=m.Id};S.Notices.Add(notice);}
     notice.Pending=pending;notice.Seen=false;notice.Time=Now(f.OwnerId);
     notice.Text=reason+"; недодано "+(m.Plan-m.Given)+" г";
    }
@@ -368,7 +376,7 @@ namespace CatFeeder {
    if(sc.Feeders.Distinct().Count()!=sc.Feeders.Count || sc.Slots.Any(x=>x==null||x.Minute<0||x.Minute>=1440||x.Portion<1||x.Portion>100000)||sc.Slots.GroupBy(x=>x.Minute).Any(g=>g.Count()>1)) throw new ArgumentException("Неверное время, порция или повторяющееся время.");
    foreach(int id in sc.Feeders) { var f=S.Feeders.Single(x=>x.Id==id); if(f.CatId==0) throw new ArgumentException("У каждой назначенной кормушки должен быть кот."); foreach(var slot in sc.Slots) ValidatePortion(f,slot.Portion); }
    CheckPlans(actor,sc);
-   if(sc.Id==0) { sc.Id=S.NextId++; S.Schedules.Add(sc); } else { var old=S.Schedules.Single(x=>x.Id==sc.Id); if(old.OwnerId!=actor.Id) throw new ArgumentException("Чужое расписание нельзя редактировать."); S.Schedules[S.Schedules.IndexOf(old)]=sc; }
+   if(sc.Id==0) { sc.Id=S.Allocate(S.Schedules,x=>x.Id); S.Schedules.Add(sc); } else { var old=S.Schedules.Single(x=>x.Id==sc.Id); if(old.OwnerId!=actor.Id) throw new ArgumentException("Чужое расписание нельзя редактировать."); S.Schedules[S.Schedules.IndexOf(old)]=sc; }
    Record(actor,actor.Id,0,"Сохранено расписание: "+sc.Name);
   }
  }

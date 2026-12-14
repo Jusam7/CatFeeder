@@ -124,7 +124,7 @@ namespace CatFeeder {
     metricDetail[2].Text="За текущие модельные сутки";
    }
    var ordered=visible.OrderByDescending(NeedsAttention).ThenBy(f=>f.Name,StringComparer.CurrentCultureIgnoreCase).Take(3).ToArray();
-   for(int i=0;i<cards.Count;i++)cards[i].Set(i<ordered.Length?ordered[i]:null);
+   for(int i=0;i<cards.Count;i++)cards[i].Set(i<ordered.Length?ordered[i]:null,i+1);
    if(ordered.Length==0)cards[0].SetEmpty(admin?"Зарегистрируй владельца и добавь первую кормушку.":"Открой «Кормушки» и добавь первую кормушку.");
    if(admin) {
     var unseen=state.Notices.Count(n=>!n.Pending&&!n.Closed&&!n.Resolved&&ids.Contains(n.FeederId));
@@ -158,12 +158,12 @@ namespace CatFeeder {
     name.Text=text;name.ForeColor=Theme.Muted;
     Layout.SetColumnSpan(name,3);name.Visible=true;
    }
-   internal void Set(Feeder f) {
+   internal void Set(Feeder f,int number) {
     Layout.SetColumnSpan(name,1);name.ForeColor=Theme.Ink;
     current=f;name.Visible=status.Visible=link.Visible=f!=null;
     Layout.BackColor=f==null?Soft:Theme.White;
     if(f==null)return;
-    name.Text=f.Name;
+    name.Text=number+": "+f.Name;
     status.Text=f.Offline?"Нет связи":FeederStatus(f)+"  ·  "+f.Tank.ToString("0.##")+" г";
     status.ForeColor=NeedsAttention(f)?(Stopped(f)?Red:GoldInk):Theme.Accent;
     status.BackColor=Stopped(f)?RedSoft:Theme.White;
