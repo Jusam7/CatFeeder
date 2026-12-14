@@ -12,6 +12,8 @@ namespace CatFeeder {
  public class Feeder {
   public int Id; public int OwnerId; public int CatId; public string Name; public string Tags=""; public string Kind;
   public decimal Capacity=1000; public decimal Tank; public decimal Bowl; public decimal Dose=10; public decimal Rate=5;
+  public decimal Battery=100, Wear, BowlCapacity=200;
+  public bool RandomFaults;
   public string Fault="Нет"; public decimal JamAfter=10;
  }
  public class Slot { public int Minute; public decimal Portion; }
@@ -42,6 +44,8 @@ namespace CatFeeder {
    foreach(var x in s.Schedules){x.Start=x.Start.ToLocalTime();x.End=x.End.ToLocalTime();}
    foreach(var x in s.Meals)x.Time=x.Time.ToLocalTime();foreach(var x in s.Attempts)x.Time=x.Time.ToLocalTime();
    foreach(var x in s.Eating)x.Time=x.Time.ToLocalTime();foreach(var x in s.Logs)x.Time=x.Time.ToLocalTime();foreach(var x in s.Notices)x.Time=x.Time.ToLocalTime();
+   // A previous version allowed an unlimited bowl. Keep all existing food.
+   foreach(var f in s.Feeders) f.BowlCapacity=Math.Max(f.BowlCapacity,Math.Ceiling(f.Bowl));
    return s;
   }
  }
@@ -57,12 +61,15 @@ namespace CatFeeder {
    var u=new User {Id=S.NextId++,Login=login,Admin=admin}; Passwords.Set(u,password); S.Users.Add(u); Record(actor,u.Id,0,"Создан пользователь "+login); return u;
   }
   public Feeder AddFeeder(User actor,int owner,string name,string kind) { Admin(actor); if(!S.Users.Any(x=>x.Id==owner&&!x.Admin)) throw new ArgumentException("Выберите владельца."); if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название."); var f=new Feeder {Id=S.NextId++,OwnerId=owner,Name=name,Kind=kind}; S.Feeders.Add(f); Record(actor,owner,f.Id,"Добавлена кормушка "+name); return f; }
-  public void ConfigureFeeder(User actor,Feeder f,string name,int catId,string tags,decimal capacity,decimal dose,decimal rate) {
+  public void ConfigureFeeder(User actor,Feeder f,string name,int catId,string tags,decimal capacity,decimal dose,decimal rate,decimal? bowlCapacity=null) {
    Own(actor,f);
    if(string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Укажите название.");
    if(capacity<=0 || capacity<f.Tank) throw new ArgumentException("Вместимость должна вмещать текущий остаток в баке.");
    if(!S.Cats.Any(c=>c.Id==catId&&c.OwnerId==actor.Id)) throw new ArgumentException("Выберите своего кота.");
    if(catId!=f.CatId&&f.Bowl>0) throw new ArgumentException("Сменить кота можно после опустошения миски.");
+   decimal limit=bowlCapacity??f.BowlCapacity;
+   if(limit<=0 || limit<f.Bowl || (f.Kind=="Дозатор" && limit<dose))
+    throw new ArgumentException("Миска должна вмещать текущий остаток и хотя бы одну дозу.");
    if(dose<=0||rate<=0) throw new ArgumentException("Доза и скорость подачи должны быть положительными.");
    bool fixedDose=f.Kind=="Дозатор";
    if(fixedDose&&dose>capacity) throw new ArgumentException("Фиксированная доза должна помещаться в бак.");
@@ -70,7 +77,7 @@ namespace CatFeeder {
     if(schedule.Slots.Any(slot=>slot.Portion>capacity||(fixedDose&&slot.Portion%dose!=0)))
      throw new ArgumentException("Настройки несовместимы с порциями в расписании «"+schedule.Name+"».");
    }
-   f.Name=name.Trim();f.CatId=catId;f.Tags=tags;f.Capacity=capacity;f.Dose=dose;f.Rate=rate;
+   f.BowlCapacity=limit; f.Name=name.Trim();f.CatId=catId;f.Tags=tags;f.Capacity=capacity;f.Dose=dose;f.Rate=rate;
    Record(actor,actor.Id,f.Id,"Изменены настройки кормушки");
   }
   public void Refill(User u,Feeder f,decimal grams) { Own(u,f); if(grams<=0 || f.Tank+grams>f.Capacity) throw new ArgumentException("Количество должно быть положительным и помещаться в бак."); f.Tank+=grams; Record(u,f.OwnerId,f.Id,"Пополнение бака: "+grams+" г"); }
@@ -81,16 +88,43 @@ namespace CatFeeder {
    var m=new Meal {Id=S.NextId++,FeederId=f.Id,CatId=f.CatId,Time=S.Clock,Plan=grams,Source=source,Key=key}; S.Meals.Add(m); Deliver(u,f,m,grams); return m;
   }
   public void Retry(User u,Meal m) { var f=S.Feeders.Single(x=>x.Id==m.FeederId); Own(u,f); if(m.Plan<=m.Given) throw new ArgumentException("Порция уже выдана полностью."); if(f.CatId!=m.CatId) throw new ArgumentException("Кормушка уже назначена другому коту."); Deliver(u,f,m,m.Plan-m.Given); }
+  public void Service(User user,Feeder f,bool charge,bool repair) {
+   Own(user,f);
+   if(charge) { f.Battery=100; Record(user,f.OwnerId,f.Id,"Аккумулятор заряжен до 100 %"); }
+   if(repair) {
+    f.Wear=0; f.Fault="Нет";
+    Record(user,f.OwnerId,f.Id,"Механизм обслужен, неисправность устранена");
+   }
+  }
+  readonly Random random=new Random();
+  internal Func<double> FaultRoll;
+  void CheckFailure(Feeder f) {
+   if(!f.RandomFaults || f.Fault!="Нет" || f.Battery<=0 || f.Wear>=100 ||
+      f.Tank<=0 || f.Bowl>=f.BowlCapacity || f.CatId==0) return;
+   double roll=FaultRoll==null?random.NextDouble():FaultRoll();
+   double chance=0.01+0.19*(double)f.Wear/100;
+   if(roll>=chance)return;
+   f.Fault=roll<chance/2?"Потеря связи":"Ошибка датчика";
+   Record(null,f.OwnerId,f.Id,"Случайная неисправность — "+f.Fault);
+  }
   void Deliver(User u,Feeder f,Meal m,decimal wanted) {
    decimal given=0; string reason="Успешно";
-   if(f.Fault=="Потеря связи" || f.Fault=="Ошибка датчика") reason=f.Fault;
+   CheckFailure(f);
+   if(f.Battery<=0)reason="Аккумулятор разряжен";
+   else if(f.Wear>=100)reason="Требуется обслуживание";
+   else if(f.Fault=="Потеря связи" || f.Fault=="Ошибка датчика") reason=f.Fault;
    else if(f.CatId==0) reason="Нет профиля кота";
    else if(f.Tank<=0) reason="Пустой бак";
    else {
     given=Math.Min(wanted,f.Tank);
-    if(f.Fault=="Заклинивание") { given=Math.Min(given,f.JamAfter); reason="Заклинивание"; }
+    if(f.BowlCapacity-f.Bowl<given) { given=Math.Max(0,f.BowlCapacity-f.Bowl); reason="Мало места в миске"; }
+    if(f.Battery*20<given) { given=f.Battery*20; reason="Недостаточно заряда"; }
+    if((100-f.Wear)*100<given) { given=(100-f.Wear)*100; reason="Требуется обслуживание"; }
+    if(f.Fault=="Заклинивание" && f.JamAfter<given) { given=f.JamAfter; reason="Заклинивание"; }
     if(f.Kind=="Дозатор") given=Math.Floor(given/f.Dose)*f.Dose;
     if(given<wanted && reason=="Успешно") reason="Недостаточно корма для полной порции";
+    f.Battery=Math.Max(0,f.Battery-given/20m);
+    f.Wear=Math.Min(100,f.Wear+given/100m);
     f.Tank-=given; f.Bowl+=given; m.Given+=given;
     if(f.Tank==0) Record(u,f.OwnerId,f.Id,"Датчик бака: бак пуст");
    }
@@ -119,6 +153,12 @@ namespace CatFeeder {
   void EatUntil(DateTime end) {
    while(S.Clock<end) { DateTime next=S.Clock.Date.AddDays(1); if(next>end) next=end; decimal minutes=(decimal)(next-S.Clock).TotalMinutes;
     foreach(var cat in S.Cats) { decimal appetite=cat.DailyNorm*minutes/1440m; foreach(var f in S.Feeders.Where(x=>x.CatId==cat.Id).OrderBy(x=>x.Id)) { decimal eaten=Math.Min(f.Bowl,appetite); if(eaten>0) { f.Bowl-=eaten; appetite-=eaten; S.Eating.Add(new Eating {CatId=cat.Id,FeederId=f.Id,Time=next.AddTicks(-1),Grams=eaten});S.Logs.Add(new Log{Time=next.AddTicks(-1),OwnerId=f.OwnerId,FeederId=f.Id,Actor="Система",Text="Кот "+cat.Name+" съел "+eaten.ToString("0.###")+" г; в миске "+f.Bowl.ToString("0.###")+" г"}); } } }
+    // 0.36 percentage points per simulated hour, independent of the timer step.
+    foreach(var f in S.Feeders) {
+     decimal previous=f.Battery;
+     f.Battery=Math.Max(0,previous-(next-S.Clock).Ticks/100000000000m);
+     if(previous>0 && f.Battery==0) S.Logs.Add(new Log{Time=next,OwnerId=f.OwnerId,FeederId=f.Id,Actor="Система",Text="Аккумулятор разряжен"});
+    }
     S.Clock=next;
    }
   }

@@ -10,10 +10,43 @@ namespace CatFeeder {
   static bool HasValue(System.Windows.Forms.DataGridView grid,string column,string value) {
    return grid.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Any(r=>object.Equals(r.Cells[column].Value,value));
   }
+  static void HardwareTests(User owner,User other) {
+   var state=new State();
+   var e=new Engine(state);
+   var f=new Feeder{Id=1,OwnerId=owner.Id,CatId=2,Tank=160,Kind="Дозатор",BowlCapacity=25};
+   state.Feeders.Add(f);
+   var m=e.Feed(owner,f,30);
+   Check(m.Given==20 && f.Bowl==20 && f.Tank==140,"Bowl space respects whole doses");
+   Check(f.Battery==99 && f.Wear==0.2m,"Only delivered food consumes resources");
+   Check(e.Feed(owner,f,10).Given==0 && f.Battery==99,"No motor consumption on blocked dose");
+   f.Bowl=0; f.Battery=0.5m;
+   var low=e.Feed(owner,f,20);
+   Check(low.Given==10 && f.Battery==0,"Battery bounds partial delivery");
+   Denied(delegate{e.Service(other,f,true,true);},"Service owner isolation");
+   e.Service(owner,f,true,false); e.Retry(owner,low);
+   Check(low.Given==20 && f.Battery==99.5m && f.Wear==0.4m,"Recharge and retry only missing grams");
+   f.Bowl=0; f.Wear=99.9m;
+   Check(e.Feed(owner,f,20).Given==10 && f.Wear==100,"Motor lifetime");
+   Check(e.Feed(owner,f,10).Given==0,"Worn motor stopped");
+   e.Service(owner,f,false,true);
+   Check(f.Wear==0 && f.Battery==99,"Repair preserves battery");
+   f.RandomFaults=true; e.FaultRoll=delegate{return 0;};
+   Check(e.Feed(owner,f,10).Given==0 && f.Fault=="Потеря связи","Generated fault persists");
+   e.Service(owner,f,true,true); f.RandomFaults=false;
+   e.Advance(3600);
+   Check(f.Battery==99.64m && f.Fault=="Нет","Idle drain after service");
+   f.Battery=0.36m; f.Bowl=0;
+   state.Schedules.Add(new Schedule{Start=state.Clock.Date,End=state.Clock.Date,Feeders={1},Slots={new Slot{Minute=540,Portion=10}}});
+   e.Advance(3600);
+   Check(f.Battery==0 && state.Meals.Last().Given==0 && state.Meals.Last().Time.Hour==9,"Discharge before scheduled feed");
+   var legacy=Storage.Json().Deserialize<Feeder>("{}");
+   Check(legacy.Battery==100 && legacy.BowlCapacity==200 && !legacy.RandomFaults,"Old feeder defaults");
+  }
   public static void Run() {
    string result=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt");
    try {
     var s=new State();var e=new Engine(s);var admin=e.Register(null,"admin","secret123",true);var u=e.Register(admin,"owner","secret123",false);var other=e.Register(admin,"other","secret123",false);
+    HardwareTests(u,other);
     Check(Passwords.Check(u,"secret123")&&!Passwords.Check(u,"wrong"),"Password hashing");
     var cat=new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Барсик",DailyNorm=60};s.Cats.Add(cat);
     var f=e.AddFeeder(admin,u.Id,"Дозатор","Дозатор");f.CatId=cat.Id;
