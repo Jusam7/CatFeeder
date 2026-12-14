@@ -8,7 +8,20 @@ using System.Web.Script.Serialization;
 
 namespace CatFeeder {
  public class User { public int Id; public string Login; public string Salt; public string Hash; public bool Admin; }
- public class Cat { public int Id; public int OwnerId; public string Name; public decimal DailyNorm; }
+ public class Cat { public int Id; public int OwnerId; public string Name; public decimal DailyNorm;
+  public string Rhythm="Равномерный";
+  public decimal Appetite(DateTime start,DateTime end) {
+   // Caller splits at midnight. Both 12-hour periods share a single daily norm.
+   var morning=start.Date.AddHours(8);
+   var evening=start.Date.AddHours(20);
+   var left=start>morning?start:morning;
+   var right=end<evening?end:evening;
+   decimal dayTicks=right>left?(right-left).Ticks:0;
+   decimal ticks=(end-start).Ticks;
+   decimal bias=Rhythm=="Дневной"?0.5m:Rhythm=="Ночной"?-0.5m:0;
+   return DailyNorm*(ticks+bias*(2*dayTicks-ticks))/TimeSpan.TicksPerDay;
+  }
+ }
  public class Feeder {
   public int Id; public int OwnerId; public int CatId; public string Name; public string Tags=""; public string Kind;
   public decimal Capacity=1000; public decimal Tank; public decimal Bowl; public decimal Dose=10; public decimal Rate=5;
@@ -151,8 +164,8 @@ namespace CatFeeder {
    EatUntil(end);
   }
   void EatUntil(DateTime end) {
-   while(S.Clock<end) { DateTime next=S.Clock.Date.AddDays(1); if(next>end) next=end; decimal minutes=(decimal)(next-S.Clock).TotalMinutes;
-    foreach(var cat in S.Cats) { decimal appetite=cat.DailyNorm*minutes/1440m; foreach(var f in S.Feeders.Where(x=>x.CatId==cat.Id).OrderBy(x=>x.Id)) { decimal eaten=Math.Min(f.Bowl,appetite); if(eaten>0) { f.Bowl-=eaten; appetite-=eaten; S.Eating.Add(new Eating {CatId=cat.Id,FeederId=f.Id,Time=next.AddTicks(-1),Grams=eaten});S.Logs.Add(new Log{Time=next.AddTicks(-1),OwnerId=f.OwnerId,FeederId=f.Id,Actor="Система",Text="Кот "+cat.Name+" съел "+eaten.ToString("0.###")+" г; в миске "+f.Bowl.ToString("0.###")+" г"}); } } }
+   while(S.Clock<end) { DateTime next=S.Clock.Date.AddDays(1); if(next>end) next=end;
+    foreach(var cat in S.Cats) { decimal appetite=cat.Appetite(S.Clock,next); foreach(var f in S.Feeders.Where(x=>x.CatId==cat.Id).OrderBy(x=>x.Id)) { decimal eaten=Math.Min(f.Bowl,appetite); if(eaten>0) { f.Bowl-=eaten; appetite-=eaten; S.Eating.Add(new Eating {CatId=cat.Id,FeederId=f.Id,Time=next.AddTicks(-1),Grams=eaten});S.Logs.Add(new Log{Time=next.AddTicks(-1),OwnerId=f.OwnerId,FeederId=f.Id,Actor="Система",Text="Кот "+cat.Name+" съел "+eaten.ToString("0.###")+" г; в миске "+f.Bowl.ToString("0.###")+" г"}); } } }
     // 0.36 percentage points per simulated hour, independent of the timer step.
     foreach(var f in S.Feeders) {
      decimal previous=f.Battery;

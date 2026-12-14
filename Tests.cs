@@ -47,6 +47,15 @@ namespace CatFeeder {
    try {
     var s=new State();var e=new Engine(s);var admin=e.Register(null,"admin","secret123",true);var u=e.Register(admin,"owner","secret123",false);var other=e.Register(admin,"other","secret123",false);
     HardwareTests(u,other);
+    var daytime=new Cat{DailyNorm=60,Rhythm="Дневной"};
+    var night=new Cat{DailyNorm=60,Rhythm="Ночной"};
+    var dawn=s.Clock.Date.AddHours(8); var dusk=dawn.AddHours(12);
+    Check(daytime.Appetite(dawn,dusk)==45 && night.Appetite(dawn,dusk)==15,"Opposite daily rhythms");
+    Check(daytime.Appetite(dawn.AddHours(-1),dawn.AddHours(1))==5,"Step spanning rhythm change");
+    var daily=new State();daily.Cats.Add(daytime);
+    daily.Feeders.Add(new Feeder{Id=1,Bowl=20});daily.Feeders.Add(new Feeder{Id=2,Bowl=60});
+    new Engine(daily).Advance(86400);
+    Check(daily.Eating.Sum(x=>x.Grams)==60 && daily.Feeders.Last().Bowl==20,"Single daily norm across bowls and midnight");
     Check(Passwords.Check(u,"secret123")&&!Passwords.Check(u,"wrong"),"Password hashing");
     var cat=new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Барсик",DailyNorm=60};s.Cats.Add(cat);
     var f=e.AddFeeder(admin,u.Id,"Дозатор","Дозатор");f.CatId=cat.Id;

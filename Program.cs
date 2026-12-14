@@ -377,14 +377,30 @@ namespace CatFeeder {
     .Select(f=>new {f.Id,Название=f.Name,Владелец=OwnerName(f.OwnerId),Кот=CatName(f.CatId),Тип=f.Kind,
       Бак_г=f.Tank,Миска_г=Math.Round(f.Bowl,2),Состояние=OverviewPanel.FeederStatus(f),Метки=f.Tags}).ToList());
    Bind(cats,S.Cats.Where(x=>(current.Admin||x.OwnerId==current.Id)&&Matches(catFind,x.Name,OwnerName(x.OwnerId)))
-    .Select(c=>new {c.Id,Имя=c.Name,Владелец=OwnerName(c.OwnerId),Норма_г=c.DailyNorm}).ToList());
+    .Select(c=>new {c.Id,Имя=c.Name,Владелец=OwnerName(c.OwnerId),Норма_г=c.DailyNorm,Ритм=c.Rhythm}).ToList());
    if(current.Admin)Bind(users,S.Users.Where(x=>Matches(userFind,x.Login,x.Admin?"Администратор":"Владелец"))
     .OrderByDescending(x=>x.Admin).ThenBy(x=>x.Login).Select(x=>new {x.Id,Логин=x.Login,Роль=x.Admin?"Администратор":"Владелец",
       Кормушек=S.Feeders.Count(f=>f.OwnerId==x.Id),Котов=S.Cats.Count(c=>c.OwnerId==x.Id)}).ToList());
   }
   void Register() {using(var d=new Editor("Новый владелец")){var login=d.TextField("Логин","");var pass=d.TextField("Пароль","");pass.UseSystemPasswordChar=true;d.ValidateAction=delegate{E.Register(current,login.Text,pass.Text,false);};d.ShowDialog(this);}}
   void AddFeeder() {var owners=S.Users.Where(x=>!x.Admin).ToList();if(owners.Count==0)throw new ArgumentException("Сначала зарегистрируйте владельца.");using(var d=new Editor("Новая кормушка")){var name=d.TextField("Название","");var owner=d.Choice("Владелец",owners.Select(x=>x.Login),null);var kind=d.Choice("Тип",new[]{"Дозатор","Весы и винт"},null);d.ValidateAction=delegate{E.AddFeeder(current,owners[owner.SelectedIndex].Id,name.Text,kind.Text);};d.ShowDialog(this);}}
-  void EditCat(bool edit) {var old=edit?S.Cats.Single(x=>x.Id==Selected(cats)):null;using(var d=new Editor(edit?"Профиль кота":"Новый кот")){var name=d.TextField("Имя",old==null?"":old.Name);var norm=d.Number("Суточная норма, г",old==null?60:old.DailyNorm,1,2000);d.ValidateAction=delegate{if(string.IsNullOrWhiteSpace(name.Text))throw new ArgumentException("Укажите имя.");if(current.Admin || old!=null&&old.OwnerId!=current.Id)throw new ArgumentException("Нет доступа.");if(old==null){old=new Cat{Id=S.NextId++,OwnerId=current.Id};S.Cats.Add(old);}old.Name=name.Text.Trim();old.DailyNorm=norm.Value;E.Record(current,current.Id,0,"Сохранён профиль кота "+old.Name);};d.ShowDialog(this);}}
+  void EditCat(bool edit) {
+   var old=edit?S.Cats.Single(x=>x.Id==Selected(cats)):null;
+   using(var d=new Editor(edit?"Профиль кота":"Новый кот")) {
+    var name=d.TextField("Имя",old==null?"":old.Name);
+    var norm=d.Number("Суточная норма, г",old==null?60:old.DailyNorm,1,2000);
+    var rhythm=d.Choice("Ритм питания (день с 08:00 до 20:00)",
+     new[]{"Равномерный","Дневной","Ночной"},old==null?null:old.Rhythm);
+    d.ValidateAction=delegate {
+     if(string.IsNullOrWhiteSpace(name.Text))throw new ArgumentException("Укажите имя.");
+     if(current.Admin || old!=null&&old.OwnerId!=current.Id)throw new ArgumentException("Нет доступа.");
+     if(old==null){old=new Cat{Id=S.NextId++,OwnerId=current.Id};S.Cats.Add(old);}
+     old.Name=name.Text.Trim(); old.DailyNorm=norm.Value; old.Rhythm=rhythm.Text;
+     E.Record(current,current.Id,0,"Сохранён профиль кота "+old.Name+", ритм питания — "+old.Rhythm);
+    };
+    d.ShowDialog(this);
+   }
+  }
   void EditFeeder() {
    var f=SelectedFeeder();E.Own(current,f);
    var ownCats=S.Cats.Where(x=>x.OwnerId==current.Id).ToList();
