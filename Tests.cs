@@ -39,6 +39,14 @@ namespace CatFeeder {
    state.Schedules.Add(new Schedule{Start=state.Clock.Date,End=state.Clock.Date,Feeders={1},Slots={new Slot{Minute=540,Portion=10}}});
    e.Advance(3600);
    Check(f.Battery==0 && state.Meals.Last().Given==0 && state.Meals.Last().Time.Hour==9,"Discharge before scheduled feed");
+   Check(OverviewPanel.FeederStatus(f)=="Нет заряда","Discharge visible on overview");
+   f.Battery=100; f.Wear=100;
+   Check(OverviewPanel.FeederStatus(f)=="Нужен ремонт","Service status");
+   f.Wear=0; f.Bowl=20;
+   Check(OverviewPanel.FeederStatus(f)=="Миска полна","No space for one dose");
+   f.RandomFaults=true;
+   var restored=Storage.Json().Deserialize<Feeder>(Storage.Json().Serialize(f));
+   Check(restored.BowlCapacity==25 && restored.RandomFaults && restored.Battery==100,"Hardware settings saved");
    var legacy=Storage.Json().Deserialize<Feeder>("{}");
    Check(legacy.Battery==100 && legacy.BowlCapacity==200 && !legacy.RandomFaults,"Old feeder defaults");
   }
@@ -90,6 +98,7 @@ namespace CatFeeder {
      form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
      Check(analytics.Rows.Count==1&&analytics.Tag==null,"Valid period restores analytics");
      var feederGrid=form.ViewGrid("Кормушки");var catGrid=form.ViewGrid("Коты");
+     Check(feederGrid.Columns.Contains("Заряд") && feederGrid.Columns.Contains("Износ") && catGrid.Columns.Contains("Ритм"),"Simulation columns");
      Check(feederGrid.Rows.Count==2&&HasValue(feederGrid,"Название",f.Name)&&HasValue(feederGrid,"Название",screw.Name)&&
       !HasValue(feederGrid,"Название",alienFeeder.Name)&&!feederGrid.Columns["Id"].Visible,"Feeder labels and owner filter");
      Check(catGrid.Rows.Count==1&&HasValue(catGrid,"Имя","Барсик"),"Cat profile shown to owner");

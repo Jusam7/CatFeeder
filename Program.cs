@@ -73,6 +73,11 @@ namespace CatFeeder {
    };
   }
   void Label(string text) {body.Controls.Add(new Label {Text=text,AutoSize=true,MaximumSize=new Size(510,0),Margin=new Padding(0,8,0,3)});}
+  public void Meter(string label,decimal value,decimal total,string unit) {
+   Label(label+"   "+value.ToString("0.##")+" из "+total.ToString("0.##")+" "+unit);
+   int percent=total<=0?0:(int)Math.Max(0,Math.Min(100,value/total*100));
+   body.Controls.Add(new ProgressBar{Width=500,Height=12,Value=percent,AccessibleName=label});
+  }
   public TextBox TextField(string label,string value) { Label(label); var c=new TextBox {Text=value,Width=510}; body.Controls.Add(c); return c; }
   public TextBox Multi(string label,string value) {var c=TextField(label,value); c.Multiline=true;c.Height=100;c.ScrollBars=ScrollBars.Vertical;return c;}
   public NumericUpDown Number(string label,decimal value,decimal min,decimal max) {Label(label);var c=new NumericUpDown {Minimum=min,Maximum=max,Value=Math.Max(min,Math.Min(max,value)),Width=200,DecimalPlaces=0};body.Controls.Add(c);return c;}
@@ -336,7 +341,7 @@ namespace CatFeeder {
    p=Page("Кормушки",out bar);
    feeders=Grid(p,current.Admin?"Здесь появятся добавленные кормушки.":"У тебя пока нет кормушек. Их добавляет администратор.");
    if(current.Admin) Button(bar,"Добавить кормушку",AddFeeder,true);
-   else {Button(bar,"Настроить",EditFeeder);Button(bar,"Пополнить бак",Refill);Button(bar,"Покормить",Feed,true);Button(bar,"Неисправность",SetFault);}
+   else {Button(bar,"Настроить",EditFeeder);Button(bar,"Пополнить бак",Refill);Button(bar,"Покормить",Feed,true);Button(bar,"Неисправность",SetFault);Button(bar,"Обслуживание",ServiceFeeder);}
    feederFind=FindBox(bar,"Поиск");
    p=Page("Коты",out bar);cats=Grid(p,current.Admin?"Здесь появятся профили, которые добавят владельцы.":"Здесь появятся коты. Нажми «Добавить кота», чтобы создать профиль.");
    if(!current.Admin){Button(bar,"Добавить кота",delegate{EditCat(false);},true);Button(bar,"Редактировать",delegate{EditCat(true);});}
@@ -375,7 +380,8 @@ namespace CatFeeder {
    if(users!=null)users.Tag=userFind!=null&&userFind.Text.Trim().Length>0?noMatch:null;
    Bind(feeders,VisibleFeeders().Where(f=>Matches(feederFind,f.Name,OwnerName(f.OwnerId),CatName(f.CatId),f.Kind,f.Tags))
     .Select(f=>new {f.Id,Название=f.Name,Владелец=OwnerName(f.OwnerId),Кот=CatName(f.CatId),Тип=f.Kind,
-      Бак_г=f.Tank,Миска_г=Math.Round(f.Bowl,2),Состояние=OverviewPanel.FeederStatus(f),Метки=f.Tags}).ToList());
+      Бак_г=f.Tank,Миска_г=Math.Round(f.Bowl,2),Заряд=f.Battery.ToString("0.##")+" %",Износ=f.Wear.ToString("0.##")+" %",
+      Состояние=OverviewPanel.FeederStatus(f),Метки=f.Tags}).ToList());
    Bind(cats,S.Cats.Where(x=>(current.Admin||x.OwnerId==current.Id)&&Matches(catFind,x.Name,OwnerName(x.OwnerId)))
     .Select(c=>new {c.Id,Имя=c.Name,Владелец=OwnerName(c.OwnerId),Норма_г=c.DailyNorm,Ритм=c.Rhythm}).ToList());
    if(current.Admin)Bind(users,S.Users.Where(x=>Matches(userFind,x.Login,x.Admin?"Администратор":"Владелец"))
@@ -410,9 +416,37 @@ namespace CatFeeder {
     var cat=d.Choice("Кот",ownCats.Select(x=>x.Id+": "+x.Name),ownCats.Where(x=>x.Id==f.CatId).Select(x=>x.Id+": "+x.Name).FirstOrDefault());
     var tags=d.TextField("Метки через точку с запятой",f.Tags);
     var cap=d.Number("Вместимость бака, г",f.Capacity,10,100000);
+    var bowl=d.Number("Вместимость миски, г",f.BowlCapacity,1,Math.Max(100000,f.BowlCapacity));
     var dose=d.Number("Фиксированная доза, г (для дозатора)",f.Dose,1,1000);
     var rate=d.Number("Скорость винтовой подачи, г/с",f.Rate,1,100);
-    d.ValidateAction=delegate { E.ConfigureFeeder(current,f,name.Text,ownCats[cat.SelectedIndex].Id,tags.Text,cap.Value,dose.Value,rate.Value); };
+    d.ValidateAction=delegate { E.ConfigureFeeder(current,f,name.Text,ownCats[cat.SelectedIndex].Id,tags.Text,cap.Value,dose.Value,rate.Value,bowl.Value); };
+    d.ShowDialog(this);
+   }
+  }
+  void ServiceFeeder() {
+   var f=SelectedFeeder(); E.Own(current,f);
+   using(var d=new Editor("Обслуживание — "+f.Name)) {
+    d.Meter("Заряд",f.Battery,100,"%");
+    d.Meter("Износ",f.Wear,100,"%");
+    d.Meter("Бак",f.Tank,f.Capacity,"г");
+    d.Meter("Миска",f.Bowl,f.BowlCapacity,"г");
+    var action=d.Choice("Действие",new[]{"Без изменений","Зарядить","Обслужить механизм","Зарядить и обслужить"},null);
+    var faults=d.Choice("Случайные сбои при выдаче",new[]{"Выключены","Включены"},f.RandomFaults?"Включены":"Выключены");
+    var scenario=demo?d.Choice("Только для демо",new[]{"Обычная работа","Разрядить аккумулятор","Износить механизм до 100 %"},null):null;
+    d.ValidateAction=delegate {
+     int choice=action.SelectedIndex;
+     if(scenario!=null && scenario.SelectedIndex!=0 && choice!=0)
+      throw new ArgumentException("Для проверки сбоя оставьте действие «Без изменений».");
+     E.Service(current,f,choice==1||choice==3,choice==2||choice==3);
+     if(f.RandomFaults!=(faults.SelectedIndex==1)) {
+      f.RandomFaults=faults.SelectedIndex==1;
+      E.Record(current,f.OwnerId,f.Id,"Случайные сбои — "+faults.Text);
+     }
+     if(scenario!=null && scenario.SelectedIndex!=0) {
+      if(scenario.SelectedIndex==1) f.Battery=0; else f.Wear=100;
+      E.Record(current,f.OwnerId,f.Id,"Демо — "+scenario.Text);
+     }
+    };
     d.ShowDialog(this);
    }
   }
