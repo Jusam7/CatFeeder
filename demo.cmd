@@ -1,3 +1,8 @@
 @echo off
 cd /d "%~dp0"
-start "" CatFeeder.exe --demo
+call build.cmd --demo
+if errorlevel 1 (
+  pause
+  exit /b 1
+)
+start "" "bin\Demo\CatFeeder.exe" --demo

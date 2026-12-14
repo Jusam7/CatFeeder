@@ -10,10 +10,60 @@ namespace CatFeeder {
   static bool HasValue(System.Windows.Forms.DataGridView grid,string column,string value) {
    return grid.Rows.Cast<System.Windows.Forms.DataGridViewRow>().Any(r=>object.Equals(r.Cells[column].Value,value));
   }
+  static void HardwareTests(User owner,User other) {
+   var state=new State();
+   var e=new Engine(state);
+   var f=new Feeder{Id=1,OwnerId=owner.Id,CatId=2,Tank=160,Kind="Дозатор",BowlCapacity=25};
+   state.Feeders.Add(f);
+   var m=e.Feed(owner,f,30);
+   Check(m.Given==20 && f.Bowl==20 && f.Tank==140,"Bowl space respects whole doses");
+   Check(f.Battery==99 && f.Wear==0.2m,"Only delivered food consumes resources");
+   Check(e.Feed(owner,f,10).Given==0 && f.Battery==99,"No motor consumption on blocked dose");
+   f.Bowl=0; f.Battery=0.5m;
+   var low=e.Feed(owner,f,20);
+   Check(low.Given==10 && f.Battery==0,"Battery bounds partial delivery");
+   Denied(delegate{e.Service(other,f,true,true);},"Service owner isolation");
+   e.Service(owner,f,true,false); e.Retry(owner,low);
+   Check(low.Given==20 && f.Battery==99.5m && f.Wear==0.4m,"Recharge and retry only missing grams");
+   f.Bowl=0; f.Wear=99.9m;
+   Check(e.Feed(owner,f,20).Given==10 && f.Wear==100,"Motor lifetime");
+   Check(e.Feed(owner,f,10).Given==0,"Worn motor stopped");
+   e.Service(owner,f,false,true);
+   Check(f.Wear==0 && f.Battery==99,"Repair preserves battery");
+   f.RandomFaults=true; e.FaultRoll=delegate{return 0;};
+   Check(e.Feed(owner,f,10).Given==0 && f.Fault=="Потеря связи","Generated fault persists");
+   e.Service(owner,f,true,true); f.RandomFaults=false;
+   e.Advance(3600);
+   Check(f.Battery==99.64m && f.Fault=="Нет","Idle drain after service");
+   f.Battery=0.36m; f.Bowl=0;
+   state.Schedules.Add(new Schedule{Start=state.Clock.Date,End=state.Clock.Date,Feeders={1},Slots={new Slot{Minute=540,Portion=10}}});
+   e.Advance(3600);
+   Check(f.Battery==0 && state.Meals.Last().Given==0 && state.Meals.Last().Time.Hour==9,"Discharge before scheduled feed");
+   Check(OverviewPanel.FeederStatus(f)=="Нет заряда","Discharge visible on overview");
+   f.Battery=100; f.Wear=100;
+   Check(OverviewPanel.FeederStatus(f)=="Нужен ремонт","Service status");
+   f.Wear=0; f.Bowl=20;
+   Check(OverviewPanel.FeederStatus(f)=="Миска полна","No space for one dose");
+   f.RandomFaults=true;
+   var restored=Storage.Json().Deserialize<Feeder>(Storage.Json().Serialize(f));
+   Check(restored.BowlCapacity==25 && restored.RandomFaults && restored.Battery==100,"Hardware settings saved");
+   var legacy=Storage.Json().Deserialize<Feeder>("{}");
+   Check(legacy.Battery==100 && legacy.BowlCapacity==200 && !legacy.RandomFaults,"Old feeder defaults");
+  }
   public static void Run() {
    string result=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt");
    try {
     var s=new State();var e=new Engine(s);var admin=e.Register(null,"admin","secret123",true);var u=e.Register(admin,"owner","secret123",false);var other=e.Register(admin,"other","secret123",false);
+    HardwareTests(u,other);
+    var daytime=new Cat{DailyNorm=60,Rhythm="Дневной"};
+    var night=new Cat{DailyNorm=60,Rhythm="Ночной"};
+    var dawn=s.Clock.Date.AddHours(8); var dusk=dawn.AddHours(12);
+    Check(daytime.Appetite(dawn,dusk)==45 && night.Appetite(dawn,dusk)==15,"Opposite daily rhythms");
+    Check(daytime.Appetite(dawn.AddHours(-1),dawn.AddHours(1))==5,"Step spanning rhythm change");
+    var daily=new State();daily.Cats.Add(daytime);
+    daily.Feeders.Add(new Feeder{Id=1,Bowl=20});daily.Feeders.Add(new Feeder{Id=2,Bowl=60});
+    new Engine(daily).Advance(86400);
+    Check(daily.Eating.Sum(x=>x.Grams)==60 && daily.Feeders.Last().Bowl==20,"Single daily norm across bowls and midnight");
     Check(Passwords.Check(u,"secret123")&&!Passwords.Check(u,"wrong"),"Password hashing");
     var cat=new Cat{Id=s.NextId++,OwnerId=u.Id,Name="Барсик",DailyNorm=60};s.Cats.Add(cat);
     var f=e.AddFeeder(admin,u.Id,"Дозатор","Дозатор");f.CatId=cat.Id;
@@ -48,6 +98,7 @@ namespace CatFeeder {
      form.SetAnalyticsPeriodForTests(s.Clock.Date,s.Clock.Date);
      Check(analytics.Rows.Count==1&&analytics.Tag==null,"Valid period restores analytics");
      var feederGrid=form.ViewGrid("Кормушки");var catGrid=form.ViewGrid("Коты");
+     Check(feederGrid.Columns.Contains("Заряд") && feederGrid.Columns.Contains("Износ") && catGrid.Columns.Contains("Ритм"),"Simulation columns");
      Check(feederGrid.Rows.Count==2&&HasValue(feederGrid,"Название",f.Name)&&HasValue(feederGrid,"Название",screw.Name)&&
       !HasValue(feederGrid,"Название",alienFeeder.Name)&&!feederGrid.Columns["Id"].Visible,"Feeder labels and owner filter");
      Check(catGrid.Rows.Count==1&&HasValue(catGrid,"Имя","Барсик"),"Cat profile shown to owner");

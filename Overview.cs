@@ -74,9 +74,16 @@ namespace CatFeeder {
    return new Label {Text=text,Dock=DockStyle.Fill,AutoEllipsis=true,Margin=Padding.Empty,ForeColor=color,
     Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),TextAlign=ContentAlignment.MiddleLeft};
   }
-  static bool NeedsAttention(Feeder f) {return f.Fault!="Нет"||f.Capacity<=0||f.Tank<=f.Capacity/5||f.CatId==0;}
+  static bool NeedsAttention(Feeder f) {return FeederStatus(f)!="Готова";}
+  static bool Stopped(Feeder f) {return f.Fault!="Нет"||f.Battery<=0||f.Wear>=100;}
   internal static string FeederStatus(Feeder f) {
+   if(f.Battery<=0)return "Нет заряда";
+   if(f.Wear>=100)return "Нужен ремонт";
    if(f.Fault!="Нет")return f.Fault;
+   decimal minimum=f.Kind=="Дозатор"?f.Dose:0;
+   if(f.Bowl>=f.BowlCapacity || f.BowlCapacity-f.Bowl<minimum)return "Миска полна";
+   if(f.Battery<=15 || f.Battery*20<minimum)return "Мало заряда";
+   if(f.Wear>=90 || (100-f.Wear)*100<minimum)return "Высокий износ";
    if(f.Tank<=0)return "Бак пуст";
    if(f.Tank<=f.Capacity/5)return "Мало корма";
    return f.CatId==0?"Кот не назначен":"Готова";
@@ -156,8 +163,8 @@ namespace CatFeeder {
     if(f==null)return;
     name.Text=f.Name;
     status.Text=FeederStatus(f)+"  ·  "+f.Tank.ToString("0.##")+" г";
-    status.ForeColor=NeedsAttention(f)?(f.Fault!="Нет"?Red:GoldInk):Theme.Accent;
-    status.BackColor=f.Fault!="Нет"?RedSoft:Theme.White;
+    status.ForeColor=NeedsAttention(f)?(Stopped(f)?Red:GoldInk):Theme.Accent;
+    status.BackColor=Stopped(f)?RedSoft:Theme.White;
    }
   }
  }
