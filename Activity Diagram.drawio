@@ -1,0 +1,236 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Страница-1" id="amjyEaVHJNdlEBNqgkZ4">
+    <mxGraphModel dx="-665" dy="562" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="tG09WSHLbsz2GaCix9ea-67" parent="1" style="text;html=1;align=center;fontSize=23;fontStyle=1;" value="Activity Diagram — Система управления кормушками для котов" vertex="1">
+          <mxGeometry height="55" width="1400" x="1920" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-68" parent="1" style="swimlane;html=1;horizontal=1;startSize=45;fillColor=#F3E8FF;swimlaneFillColor=#FAF5FF;strokeColor=#9333EA;fontSize=15;fontStyle=1;" value="АДМИНИСТРАТОР" vertex="1">
+          <mxGeometry height="2930" width="350" x="1920" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-70" parent="tG09WSHLbsz2GaCix9ea-68" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;fontSize=14;" value="Зарегистрировать владельца; добавить и закрепить за ним кормушку" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-71" parent="tG09WSHLbsz2GaCix9ea-68" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9333EA;fontSize=14;" value="Администратор наблюдает за всеми кормушками и журналами, но не управляет кормлением." vertex="1">
+          <mxGeometry height="140" width="240" x="55" y="540.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-72" parent="tG09WSHLbsz2GaCix9ea-68" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;fontSize=14;" value="У владельца свои часы симуляции. Для дозатора без весов масса рассчитывается, у винтовой кормушки моделируются показания весов." vertex="1">
+          <mxGeometry height="190" width="240" x="55" y="760.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-73" parent="tG09WSHLbsz2GaCix9ea-68" style="shape=note;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;fontSize=14;" value="Один цикл кормления. Без связи автоматическая выдача продолжается, история передаётся при восстановлении связи. Ручная команда требует подключения." vertex="1">
+          <mxGeometry height="190" width="240" x="55" y="1050.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-74" parent="1" style="swimlane;html=1;horizontal=1;startSize=45;fillColor=#DCFCE7;swimlaneFillColor=#F0FDF4;strokeColor=#16A34A;fontSize=15;fontStyle=1;" value="ВЛАДЕЛЕЦ" vertex="1">
+          <mxGeometry height="2930" width="350" x="2270" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-75" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Войти при необходимости; создать или выбрать профиль кота; задать суточную норму и привязать кормушку" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-77" parent="tG09WSHLbsz2GaCix9ea-74" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=13;" value="Способ кормления?" vertex="1">
+          <mxGeometry height="95" width="170" x="90" y="735.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-78" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Создать или выбрать расписание; назначить кормушке" vertex="1">
+          <mxGeometry height="65" width="240" x="55" y="885.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-79" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Задать порцию и нажать «Покормить»" vertex="1">
+          <mxGeometry height="65" width="240" x="55" y="1010.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-81" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Прочитать уведомление; инициировать устранение причины в симуляторе" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="2240.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-82" parent="tG09WSHLbsz2GaCix9ea-74" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=11;" value="Повтор допустим и выбран?" vertex="1">
+          <mxGeometry height="100" width="180" x="85" y="2372.5" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-83" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Проверить срок повтора; выдать только остаток" vertex="1">
+          <mxGeometry height="65" width="240" x="55" y="2550.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-84" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Просмотреть профиль кота, выполнение нормы, аналитику и причины пропущенных кормлений" vertex="1">
+          <mxGeometry height="100" width="240" x="55" y="2690.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-85" parent="tG09WSHLbsz2GaCix9ea-74" style="shape=doubleEllipse;fillColor=#111827;strokeColor=#111827;strokeWidth=2;" vertex="1">
+          <mxGeometry height="36" width="36" x="157" y="2850.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-86" parent="1" style="swimlane;html=1;horizontal=1;startSize=45;fillColor=#E2E8F0;swimlaneFillColor=#F8FAFC;strokeColor=#64748B;fontSize=15;fontStyle=1;" value="СИСТЕМА" vertex="1">
+          <mxGeometry height="2930" width="350" x="2620" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-87" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Сохранить данные и права доступа, записать событие в журнал" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-88" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Сохранить профиль кота, заданную норму и связь с кормушкой" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-89" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Проверить время и норму; сохранить план и дождаться активного дня и часа" vertex="1">
+          <mxGeometry height="80" width="240" x="55" y="877.5" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-90" parent="tG09WSHLbsz2GaCix9ea-86" style="rhombus;fillColor=#FFFFFF;strokeColor=#64748B;" vertex="1">
+          <mxGeometry height="30" width="30" x="160" y="1027.5" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-91" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Проверить питание, механизм, датчики и доступность команды" vertex="1">
+          <mxGeometry height="65" width="240" x="55" y="1175.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-92" parent="tG09WSHLbsz2GaCix9ea-86" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=13;" value="Подача разрешена?" vertex="1">
+          <mxGeometry height="100" width="180" x="85" y="1290.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-93" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=14;" value="Записать невыполненное кормление; уведомить владельца об отсутствии корма" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="1450.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-94" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Имитировать пополнение; обновить состояние бака и записать событие" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="1590.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-95" parent="tG09WSHLbsz2GaCix9ea-86" style="rhombus;fillColor=#FFFFFF;strokeColor=#DC2626;" vertex="1">
+          <mxGeometry height="30" width="30" x="160" y="2005.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-96" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontSize=14;" value="Записать время, причину и фактическую выдачу. Учесть выданную часть порции в статистике" vertex="1">
+          <mxGeometry height="95" width="240" x="55" y="2090.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-97" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontSize=14;" value="Показать уведомление о недостаче после синхронизации" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="2240.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-98" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Зафиксировать устранение причины. Сохранить недостачу до успешного повтора" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="2380.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-99" parent="tG09WSHLbsz2GaCix9ea-86" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#64748B;fontSize=14;" value="Обновить учёт питания и строку статуса; построить графики «план / выдано / съедено», сравнение дней и историю пропусков" vertex="1">
+          <mxGeometry height="100" width="240" x="55" y="2690.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-100" parent="1" style="swimlane;html=1;horizontal=1;startSize=45;fillColor=#DBEAFE;swimlaneFillColor=#EFF6FF;strokeColor=#2563EB;fontSize=15;fontStyle=1;" value="КОРМУШКА / СИМУЛЯТОР" vertex="1">
+          <mxGeometry height="2930" width="350" x="2970" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-101" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=14;" value="Настроить модель: связь и датчики; при выборе заклинивания вызвать его во время подачи" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-102" parent="tG09WSHLbsz2GaCix9ea-100" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=13;" value="В баке есть корм?" vertex="1">
+          <mxGeometry height="100" width="180" x="85" y="1290.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-103" parent="tG09WSHLbsz2GaCix9ea-100" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=13;" value="Тип кормушки?" vertex="1">
+          <mxGeometry height="100" width="180" x="85" y="1590.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-104" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=13;" value="Запустить подачу фиксированной дозы" vertex="1">
+          <mxGeometry height="90" width="145" x="20" y="1750.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-105" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=13;" value="Запустить винтовую подачу до заданного веса" vertex="1">
+          <mxGeometry height="90" width="145" x="185" y="1750.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-106" parent="tG09WSHLbsz2GaCix9ea-100" style="rhombus;fillColor=#FFFFFF;strokeColor=#2563EB;" vertex="1">
+          <mxGeometry height="30" width="30" x="160" y="1890.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-107" parent="tG09WSHLbsz2GaCix9ea-100" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=13;" value="Результат подачи?" vertex="1">
+          <mxGeometry height="100" width="180" x="85" y="1970.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-108" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=14;" value="Записать выдачу и отметить недостачу устранённой при успешном повторе" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="2150.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-110" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=14;" value="Имитировать поедание доступного корма; записать съеденное количество и остаток в миске" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="2590.0" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-111" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-69" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-152">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-112" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-70" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-157">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2095" y="1152.5" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-113" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-87" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-75">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2795" y="1215" /><mxPoint x="2445" y="1215" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-114" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-75" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-88">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-115" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-88" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-76">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-116" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-76" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-101">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-117" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-101" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-77">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="1495" /><mxPoint x="2445" y="1495" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-118" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-77" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-78" value="[по расписанию]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-119" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-77" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-79" value="[вручную]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2300" y="1577.5" /><mxPoint x="2300" y="1837.5" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-120" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-78" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-89">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-121" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-89" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-90">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-122" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-79" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-90">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-123" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-90" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-91">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-124" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-91" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-92">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-125" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-92" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-102" value="[да]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-126" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-92" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;strokeColor=#DC2626;" target="tG09WSHLbsz2GaCix9ea-95" value="[нет]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2645" y="2135" /><mxPoint x="2645" y="2815" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-127" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-102" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-93" value="[нет]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="2220" /><mxPoint x="2795" y="2220" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-128" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-93" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-80">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-129" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-80" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-94">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="2355" /><mxPoint x="2795" y="2355" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-130" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-94" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-82">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2600" y="2422.5" /><mxPoint x="2600" y="3217.5" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-131" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-102" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-103" value="[да]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3294" y="2135" /><mxPoint x="3294" y="2435" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-132" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-103" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-104" value="[без весов]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="2513" /><mxPoint x="3062.5" y="2513" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-133" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-103" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-105" value="[с весами]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="2513" /><mxPoint x="3227.5" y="2513" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-134" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-104" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-106">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3062.5" y="2660" /><mxPoint x="3145" y="2660" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-135" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-105" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-106">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3227.5" y="2660" /><mxPoint x="3145" y="2660" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-136" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-106" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-107">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-137" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-107" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-108" value="[порция выдана полностью]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-138" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-107" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;strokeColor=#DC2626;" target="tG09WSHLbsz2GaCix9ea-95" value="[сбой или неполная порция]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-139" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-95" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-96">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-140" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-96" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-97">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-141" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-97" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-81">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-142" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-81" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-98">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2445" y="3150" /><mxPoint x="2795" y="3150" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-143" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-98" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-82">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-144" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-82" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-83" value="[да]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-145" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-83" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-90">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2285" y="3377.5" /><mxPoint x="2285" y="1915" /><mxPoint x="2660" y="1915" /><mxPoint x="2660" y="1837.5" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-146" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-82" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-85" value="[нет]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2307" y="3217.5" /><mxPoint x="2307" y="3663" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-147" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-108" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-110">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-149" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-110" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-99">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="3145" y="3476" /><mxPoint x="2795" y="3476" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-150" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-99" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-84">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-151" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-84" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-85">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+      <mxCell id="tG09WSHLbsz2GaCix9ea-152" parent="tG09WSHLbsz2GaCix9ea-74" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=13;" value="Кто вносит данные?" vertex="1">
+          <mxGeometry height="95" width="170" x="90" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-153" parent="tG09WSHLbsz2GaCix9ea-74" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontSize=14;" value="Зарегистрироваться или войти; самостоятельно добавить кормушку" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-154" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-152" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-70" value="[администратор]">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2095" y="947.5" /></Array></mxGeometry></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-155" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-152" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-153" value="[владелец]">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-156" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-153" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-157">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-157" parent="tG09WSHLbsz2GaCix9ea-74" style="rhombus;fillColor=#FFFFFF;strokeColor=#64748B;" vertex="1">
+          <mxGeometry height="30" width="30" x="160" y="342.5" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-158" edge="1" parent="1" source="tG09WSHLbsz2GaCix9ea-157" style="edgeStyle=none;endArrow=open;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;" target="tG09WSHLbsz2GaCix9ea-87">
+          <mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-69" parent="tG09WSHLbsz2GaCix9ea-74" style="ellipse;aspect=fixed;fillColor=#111827;strokeColor=#111827;" vertex="1">
+          <mxGeometry height="30" width="30" x="160" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-76" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=14;" value="Выбрать сценарий: обычная работа, потеря связи, заклинивание или сбой весов при их наличии" vertex="1">
+          <mxGeometry height="85" width="240" x="55" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="tG09WSHLbsz2GaCix9ea-80" parent="tG09WSHLbsz2GaCix9ea-100" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2563EB;fontSize=14;" value="Инициировать пополнение бака через интерфейс" vertex="1">
+          <mxGeometry height="75" width="240" x="55" y="1450.0" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

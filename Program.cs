@@ -15,7 +15,7 @@ namespace CatFeeder {
    Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
    if(args.Contains("--demo")||args.Contains("--demo-admin")) {
     var demo=new State();var de=new Engine(demo);var da=de.Register(null,"demo-admin","demo-admin",true);var du=de.Register(da,"demo-owner","demo-owner",false);
-    var cat=new Cat {Id=demo.NextId++,OwnerId=du.Id,Name="Барсик",DailyNorm=60};demo.Cats.Add(cat);
+    var cat=new Cat {Id=demo.Allocate(demo.Cats,x=>x.Id),OwnerId=du.Id,Name="Барсик",DailyNorm=60};demo.Cats.Add(cat);
     var f=de.AddFeeder(da,du.Id,"Кухня","Дозатор");f.CatId=cat.Id;de.Refill(du,f,500);
     var f2=de.AddFeeder(da,du.Id,"Гостиная","Весы и винт");f2.CatId=cat.Id;de.Refill(du,f2,120);de.Feed(du,f,20);
     var sc=new Schedule{Name="Утро и вечер",Start=demo.Clock.Date,End=demo.Clock.Date.AddDays(1)};sc.Feeders.Add(f.Id);sc.Slots.Add(new Slot{Minute=480,Portion=20});sc.Slots.Add(new Slot{Minute=1080,Portion=30});de.SaveSchedule(du,sc,false);
@@ -138,7 +138,7 @@ namespace CatFeeder {
   Engine E; State S {get{return E.S;}} string path; User current; Timer timer=new Timer(); bool running, testView; readonly bool demo;
   Label identity=new Label(); Label clock=new Label(); Label status=new Label(); TabControl tabs=new TabControl();
   TableLayoutPanel shell; OverviewPanel overview; TextBox feederFind, catFind, userFind;
-  DataGridView feeders,cats,schedules,meals,notices,logs,users,stats; DailyChart chart; DateTimePicker from,to; ComboBox speed;
+  DataGridView simulation,feeders,cats,schedules,meals,notices,logs,users,stats; DailyChart chart; DateTimePicker from,to; ComboBox speed;
   public MainForm(Engine engine,string file,User initial=null,bool demoMode=false) {
    E=engine;path=file;demo=demoMode;Text="Кормушки • управление и симуляция";ClientSize=new Size(1220,740);MinimumSize=new Size(950,620);StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Theme.Canvas;ForeColor=Theme.Ink;AutoScaleMode=AutoScaleMode.Dpi;
    timer.Interval=1000;timer.Tick+=delegate {if(!running)return;try{E.Advance(S.Speed);Save();RefreshAll();}catch(Exception ex){running=false;MessageBox.Show(ex.Message,"Симуляция остановлена");}};
@@ -154,10 +154,18 @@ namespace CatFeeder {
     var bar=layout.GetControlFromPosition(0,0);var content=layout.GetControlFromPosition(0,1);
     if(bar==null||content==null||(bar.Visible&&content.Top<bar.Bottom)||content.Height<=0)throw new Exception("Tab layout: "+page.Text+" ("+page.ClientSize+", "+(bar==null?"no bar":bar.Bounds.ToString())+", "+(content==null?"no content":content.Bounds.ToString())+")");
    }
-   if(tabs.TabPages.Count!=(user.Admin?9:8))throw new Exception("Missing application tabs: "+tabs.TabPages.Count);
+   foreach(var grid in new[]{feeders,cats,schedules,meals,notices,logs,users,stats,simulation}) {
+    if(grid==null)continue;
+    if(!grid.Columns.Contains("RowNumber") || grid.Columns["RowNumber"].DisplayIndex!=0)
+     throw new Exception("Missing row number column");
+    foreach(DataGridViewRow row in grid.Rows)
+     if(Convert.ToString(row.Cells["RowNumber"].FormattedValue)!=(row.Index+1).ToString())
+      throw new Exception("Incorrect visible row number");
+   }
+   if(tabs.TabPages.Count!=9)throw new Exception("Missing application tabs: "+tabs.TabPages.Count);
    timer.Stop();
   }
-  internal DataGridView ViewGrid(string name) {return name=="Кормушки"?feeders:name=="Коты"?cats:name=="Пользователи"?users:null;}
+  internal DataGridView ViewGrid(string name) {return name=="Симуляция"?simulation:name=="Кормушки"?feeders:name=="Коты"?cats:name=="Пользователи"?users:null;}
   internal void RefreshViewForTests() { RefreshAll(); }
   internal DataGridView SetAnalyticsPeriodForTests(DateTime start,DateTime end) {
    from.Value=start;to.Value=end;RefreshAnalytics();
@@ -177,8 +185,18 @@ namespace CatFeeder {
   void Login() {
    var previous=current;bool wasRunning=running;running=false;timer.Stop();
    using(var d=new Editor("Вход в CatFeeder")) {
+    var mode=d.Choice("Действие",new[]{"Войти","Зарегистрироваться как владелец"},null);
+    var submit=(Button)d.AcceptButton;submit.Text="Войти";
+    mode.SelectedIndexChanged+=delegate {submit.Text=mode.SelectedIndex==0?"Войти":"Регистрация";};
     var login=d.TextField("Логин","");var password=d.TextField("Пароль","");password.UseSystemPasswordChar=true;
-    d.ValidateAction=delegate {var u=S.Users.FirstOrDefault(x=>string.Equals(x.Login,login.Text.Trim(),StringComparison.OrdinalIgnoreCase));if(u==null||!Passwords.Check(u,password.Text))throw new ArgumentException("Неверный логин или пароль.");current=u;};
+    d.ValidateAction=delegate {
+     if(mode.SelectedIndex==1) {
+      int logs=S.Logs.Count;
+      var owner=E.Register(null,login.Text,password.Text,false);
+      try { Save(); } catch { S.Users.Remove(owner); S.Logs.RemoveRange(logs,S.Logs.Count-logs); throw; }
+      current=owner;return;
+     }
+     var u=S.Users.FirstOrDefault(x=>string.Equals(x.Login,login.Text.Trim(),StringComparison.OrdinalIgnoreCase));if(u==null||!Passwords.Check(u,password.Text))throw new ArgumentException("Неверный логин или пароль.");current=u;};
     if(d.ShowDialog(this)!=DialogResult.OK) {
      if(previous==null) Close(); else {running=wasRunning;timer.Start();}
      return;
@@ -204,6 +222,12 @@ namespace CatFeeder {
     EnableHeadersVisualStyles=false,GridColor=Theme.Line,ColumnHeadersHeight=40,
     ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.DisableResizing,Margin=Padding.Empty};
    g.RowTemplate.Height=36;
+   // Row positions reflect the current filter and sort, including after a refresh.
+   g.CellFormatting+=delegate(object sender,DataGridViewCellFormattingEventArgs e) {
+    if(e.RowIndex>=0 && e.ColumnIndex>=0 && g.Columns[e.ColumnIndex].Name=="RowNumber") {
+     e.Value=(e.RowIndex+1).ToString();e.FormattingApplied=true;
+    }
+   };
    g.ColumnHeadersDefaultCellStyle=new DataGridViewCellStyle {Font=Font,BackColor=Theme.Dark,ForeColor=Theme.White,
     SelectionBackColor=Theme.Dark,SelectionForeColor=Theme.White,Padding=new Padding(8,0,4,0)};
    g.DefaultCellStyle=new DataGridViewCellStyle {Font=Font,BackColor=Theme.White,ForeColor=Theme.Ink,SelectionBackColor=Theme.Selected,
@@ -234,7 +258,7 @@ namespace CatFeeder {
    var filter=field==null?"":field.Text.Trim();
    return filter.Length==0 || values.Any(value=>value!=null&&value.IndexOf(filter,StringComparison.CurrentCultureIgnoreCase)>=0);
   }
-  void SelectPage(string name) {
+  internal void SelectPage(string name) {
    var page=tabs.TabPages.Cast<TabPage>().FirstOrDefault(p=>p.Text==name);
    if(page!=null)tabs.SelectedTab=page;
   }
@@ -252,6 +276,13 @@ namespace CatFeeder {
    var panel=new Panel {Dock=DockStyle.Fill,Margin=Padding.Empty,BackColor=Theme.White};
    layout.Controls.Add(bar,0,0);layout.Controls.Add(panel,0,1);return panel;
   }
+  internal static string[] Numbered(IEnumerable<string> names) {
+   return names.Select((name,index)=>(index+1)+": "+name).ToArray();
+  }
+  internal static string EventText(string text) {
+   // Older journals embedded database IDs in these two system messages.
+   return System.Text.RegularExpressions.Regex.Replace(text??"",@"^(Кормление|Просмотрено уведомление|Закрыто уведомление) [#№][0-9]+(?=:|$)","$1");
+  }
   static string Header(string name) {return name.Replace("_г_в_день",", г/день").Replace("_г",", г").Replace('_',' ');}
   void Bind<T>(DataGridView grid,IList<T> data) {
    int? id=RowId(grid.CurrentRow);int scrolled=grid.FirstDisplayedScrollingRowIndex;
@@ -268,6 +299,12 @@ namespace CatFeeder {
      if(numeric){c.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleRight;c.DefaultCellStyle.Format="0.##";}
      if(field.PropertyType==typeof(DateTime)) {c.MinimumWidth=148;c.DefaultCellStyle.Format="dd.MM.yyyy HH:mm:ss";}
      grid.Columns.Add(c);
+    }
+    if(!grid.Columns.Contains("RowNumber")) {
+     var number=new DataGridViewTextBoxColumn {Name="RowNumber",HeaderText="№",
+      SortMode=DataGridViewColumnSortMode.NotSortable,AutoSizeMode=DataGridViewAutoSizeColumnMode.None,Width=64};
+     number.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleCenter;
+     grid.Columns.Add(number);number.DisplayIndex=0;
     }
     grid.Rows.Clear();
     foreach(var item in data)grid.Rows.Add(fields.Select(field=>field.GetValue(item)).ToArray());
@@ -288,19 +325,21 @@ namespace CatFeeder {
    return Convert.ToInt32(row.Cells["Id"].Value);
   }
   int Selected(DataGridView g) {var id=RowId(g.CurrentRow);if(!id.HasValue)throw new ArgumentException("Выберите строку таблицы.");return id.Value;}
-  Feeder SelectedFeeder() {return S.Feeders.Single(x=>x.Id==Selected(feeders));}
-  IEnumerable<Feeder> VisibleFeeders() {return S.Feeders.Where(x=>current.Admin||x.OwnerId==current.Id);}
+  Feeder SelectedFeeder() {return S.Feeders.Single(x=>x.Id==Selected(simulation!=null && tabs.SelectedTab.Text=="Симуляция"?simulation:feeders));}
+  IEnumerable<Feeder> VisibleFeeders() {return S.Feeders.Where(x=>!x.Archived && (current.Admin||x.OwnerId==current.Id||x.Guests.Contains(current.Id)));}
   string FeederName(int id) {var f=S.Feeders.FirstOrDefault(x=>x.Id==id);return f==null?"—":f.Name;}
   string CatName(int id) {var c=S.Cats.FirstOrDefault(x=>x.Id==id);return c==null?"Не назначен":c.Name;}
   string OwnerName(int id) {var u=S.Users.FirstOrDefault(x=>x.Id==id);return u==null?"Система":u.Login;}
   void Build() {
+   running=false;E.Activate(current);simulation=null;
+   E.ConfirmLimit=message=>MessageBox.Show(this,message,"Превышение суточной нормы",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
    SuspendLayout();
    if(shell!=null){Controls.Remove(shell);shell.Dispose();}
    users=null;speed=null;feederFind=catFind=userFind=null;
    shell=Vertical(new RowStyle(SizeType.AutoSize),new RowStyle(SizeType.Percent,100),new RowStyle(SizeType.AutoSize));
    Controls.Add(shell);
    tabs=new TabControl {Dock=DockStyle.Fill,Margin=new Padding(14,12,14,10),SizeMode=TabSizeMode.Fixed,
-    ItemSize=new Size(106,34),DrawMode=TabDrawMode.OwnerDrawFixed};
+    ItemSize=new Size(101,34),DrawMode=TabDrawMode.OwnerDrawFixed};
    tabs.DrawItem+=delegate(object sender,DrawItemEventArgs e) {
     bool active=e.Index==tabs.SelectedIndex;var bounds=tabs.GetTabRect(e.Index);
     using(var brush=new SolidBrush(active?Theme.Selected:Theme.Canvas))e.Graphics.FillRectangle(brush,bounds);
@@ -323,13 +362,6 @@ namespace CatFeeder {
    var switchUser=Theme.ActionButton(demo?(current.Admin?"Демо: к владельцу":"Демо: к администратору"):"Сменить пользователя",false);
    switchUser.Click+=delegate {if(demo)SwitchDemoRole();else Login();};head.Controls.Add(switchUser);
    clock=new Label {Width=240,Height=34,ForeColor=Theme.White,TextAlign=ContentAlignment.MiddleLeft};head.Controls.Add(clock);
-   if(!current.Admin) {
-    Button(head,"Пуск / пауза",delegate{running=!running;E.Record(current,current.Id,0,running?"Симуляция запущена":"Симуляция приостановлена");},true);
-    Button(head,"+1 час",delegate{E.Advance(3600);});
-    speed=new ComboBox {Width=76,Margin=new Padding(3,5,4,4),DropDownStyle=ComboBoxStyle.DropDownList};speed.Items.AddRange(new object[]{1,60,720,3600});speed.SelectedItem=S.Speed;head.Controls.Add(speed);
-    speed.SelectedIndexChanged+=delegate{if(speed.SelectedItem!=null)Execute(delegate{S.Speed=Convert.ToInt32(speed.SelectedItem);E.Record(current,current.Id,0,"Скорость симуляции: ×"+S.Speed);});};
-    head.Controls.Add(new Label {Text="× скорость",AutoSize=true,ForeColor=Theme.White,Padding=new Padding(0,8,0,0)});
-   }
    header.Controls.Add(head,0,1);shell.Controls.Add(header,0,0);
    status=new Label {Dock=DockStyle.Fill,Height=36,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,
     Padding=new Padding(16,0,10,0),Margin=Padding.Empty,BackColor=Theme.Selected,ForeColor=Theme.Ink};shell.Controls.Add(status,0,2);
@@ -339,18 +371,29 @@ namespace CatFeeder {
     delegate {if(current.Admin)Execute(AddFeeder);else SelectPage("Расписания");});
    p.Controls.Add(overview);
    p=Page("Кормушки",out bar);
-   feeders=Grid(p,current.Admin?"Здесь появятся добавленные кормушки.":"У тебя пока нет кормушек. Их добавляет администратор.");
-   if(current.Admin) Button(bar,"Добавить кормушку",AddFeeder,true);
-   else {Button(bar,"Настроить",EditFeeder);Button(bar,"Пополнить бак",Refill);Button(bar,"Покормить",Feed,true);Button(bar,"Неисправность",SetFault);Button(bar,"Обслуживание",ServiceFeeder);}
+   feeders=Grid(p,current.Admin?"Здесь появятся добавленные кормушки.":"У тебя пока нет кормушек. Нажми «Добавить кормушку».");
+   Button(bar,"Добавить кормушку",AddFeeder,current.Admin);
+   if(current.Admin)Button(bar,"Передать владельцу",Transfer);
+   if(!current.Admin) {
+    Button(bar,"Настроить",EditFeeder);Button(bar,"Покормить",Feed,true);
+    Button(bar,"Доступ",Share);Button(bar,"Отвязать кота",delegate{Detach(false);});
+    Button(bar,"В архив",delegate{Detach(true);});
+   }
    feederFind=FindBox(bar,"Поиск");
    p=Page("Коты",out bar);cats=Grid(p,current.Admin?"Здесь появятся профили, которые добавят владельцы.":"Здесь появятся коты. Нажми «Добавить кота», чтобы создать профиль.");
-   if(!current.Admin){Button(bar,"Добавить кота",delegate{EditCat(false);},true);Button(bar,"Редактировать",delegate{EditCat(true);});}
+   if(!current.Admin){Button(bar,"Добавить кота",delegate{EditCat(false);},true);Button(bar,"Редактировать",delegate{EditCat(true);});Button(bar,"В архив",ArchiveCat);}
    catFind=FindBox(bar,"Поиск");
    p=Page("Расписания",out bar);schedules=Grid(p,"Расписаний пока нет.");
-   if(!current.Admin){Button(bar,"Создать",delegate{EditSchedule(false);},true);Button(bar,"Редактировать / назначить",delegate{EditSchedule(true);});Button(bar,"Удалить",DeleteSchedule);}
+   if(!current.Admin){Button(bar,"Создать",delegate{EditSchedule(false);},true);Button(bar,"Редактировать / назначить",delegate{EditSchedule(true);});Button(bar,"Пауза / включить",ToggleSchedule);Button(bar,"Удалить",DeleteSchedule);}
    Button(bar,"Импорт JSON",ImportSchedule);Button(bar,"Экспорт JSON",ExportSchedule);
-   p=Page("Кормления",out bar);meals=Grid(p,"История кормлений пока пуста.");Button(bar,"Показать попытки",ShowAttempts);if(!current.Admin)Button(bar,"Выдать остаток",delegate{E.Retry(current,S.Meals.Single(x=>x.Id==Selected(meals)));});
-   p=Page("Уведомления",out bar);notices=Grid(p,"Уведомлений нет.");if(!current.Admin)Button(bar,"Отметить просмотренным",delegate{var n=S.Notices.Single(x=>x.Id==Selected(notices));E.Own(current,S.Feeders.Single(x=>x.Id==n.FeederId));n.Resolved=true;E.Record(current,current.Id,n.FeederId,"Просмотрено уведомление #"+n.Id);});
+   p=Page("Кормления",out bar);meals=Grid(p,"История кормлений пока пуста.");Button(bar,"Показать попытки",ShowAttempts);if(!current.Admin)Button(bar,"Выдать остаток",delegate{
+    var m=S.Meals.Single(x=>x.Id==Selected(meals));E.CheckRetry(current,m);
+    if(MessageBox.Show(this,"Кормление "+m.Time.ToString("dd.MM HH:mm")+". Выдано сегодня "+E.Issued(m.CatId,S.Clock.Date,true)+" г. Выдать остаток "+(m.Plan-m.Given)+" г?","Повтор",MessageBoxButtons.YesNo)==DialogResult.Yes)E.Retry(current,m);
+   });
+   p=Page("Уведомления",out bar);notices=Grid(p,"Уведомлений нет.");if(!current.Admin){
+    Button(bar,"Прочитано",delegate{E.ReadNotice(current,S.Notices.Single(x=>x.Id==Selected(notices)),false);});
+    Button(bar,"Закрыть",delegate{E.ReadNotice(current,S.Notices.Single(x=>x.Id==Selected(notices)),true);});
+   }
    p=Page("Журнал",out bar);logs=Grid(p,"Записей в журнале пока нет.");Button(bar,"Экспорт CSV",ExportLogs);
    p=Page("Аналитика",out bar);
    from=new DateTimePicker {Format=DateTimePickerFormat.Short,Width=125,Value=S.Clock.Date.AddDays(-6)};to=new DateTimePicker {Format=DateTimePickerFormat.Short,Width=125,Value=S.Clock.Date};bar.Controls.Add(new Label{Text="С",AutoSize=true,Padding=new Padding(4,8,0,0)});bar.Controls.Add(from);bar.Controls.Add(new Label{Text="по",AutoSize=true,Padding=new Padding(4,8,0,0)});bar.Controls.Add(to);Button(bar,"Показать",RefreshAnalytics,true);
@@ -358,18 +401,41 @@ namespace CatFeeder {
    stats=Grid(analytics,"Нет профилей котов для расчёта.");
    chart=new DailyChart {Dock=DockStyle.Fill,Margin=new Padding(0,8,0,0)};analytics.Controls.Add(chart,0,1);
    if(current.Admin){p=Page("Пользователи",out bar);users=Grid(p,"Пользователей пока нет.");Button(bar,"Зарегистрировать владельца",Register,true);userFind=FindBox(bar,"Поиск");}
+   if(!current.Admin) {
+    p=Page("Симуляция",out bar);
+    simulation=Grid(p,"Сначала добавьте собственную кормушку.");
+    Button(bar,"Пуск / пауза",delegate{running=!running;E.Record(current,current.Id,0,running?"Симуляция запущена":"Симуляция приостановлена");},true);
+    Button(bar,"+1 час",delegate{E.Advance(3600);});
+    speed=new ComboBox {Width=76,Margin=new Padding(3,5,4,4),DropDownStyle=ComboBoxStyle.DropDownList};speed.Items.AddRange(new object[]{1,60,720,3600});speed.SelectedItem=S.Speed;bar.Controls.Add(speed);
+    speed.SelectedIndexChanged+=delegate{if(speed.SelectedItem!=null)Execute(delegate{E.SetSpeed(Convert.ToInt32(speed.SelectedItem));E.Record(current,current.Id,0,"Скорость симуляции: ×"+S.Speed);});};
+    bar.Controls.Add(new Label {Text="× скорость",AutoSize=true,ForeColor=Theme.Ink,Padding=new Padding(0,8,0,0)});
+    Button(bar,"Пополнить бак",Refill);Button(bar,"Сценарий",SetFault);Button(bar,"Обслуживание",ServiceFeeder);
+   }
+   if(simulation!=null) {
+    tabs.SelectedIndexChanged+=delegate {
+     if(tabs.SelectedTab==null)return;
+     if(tabs.SelectedTab.Text=="Симуляция")SyncSelection(feeders,simulation);
+     if(tabs.SelectedTab.Text=="Кормушки")SyncSelection(simulation,feeders);
+    };
+   }
    ResumeLayout(true);
   }
+  static void SyncSelection(DataGridView source,DataGridView target) {
+   int? id=RowId(source.CurrentRow);
+   if(!id.HasValue)return;
+   var row=target.Rows.Cast<DataGridViewRow>().FirstOrDefault(x=>RowId(x)==id);
+   if(row!=null) {target.CurrentCell=row.Cells["Название"];row.Selected=true;}
+  }
   void RefreshAll() {
-   if(current==null)return; clock.Text=S.Clock.ToString("dd.MM.yyyy HH:mm:ss")+(running?"  ·  идёт":"  ·  пауза");
-   status.Text="Пользователей: "+S.Users.Count+"     Кормушек: "+S.Feeders.Count+"     Всего выдано: "+S.Attempts.Sum(x=>x.Given).ToString("0.##")+" г     |     "+(demo?"Деморежим: без сохранения":"Данные сохраняются автоматически");
-   var ids=new HashSet<int>(VisibleFeeders().Select(x=>x.Id));
+   if(current==null)return; clock.Text=current.Admin?"Время индивидуально":S.Clock.ToString("dd.MM.yyyy HH:mm:ss")+(running?"  ·  идёт":"  ·  пауза");
+   status.Text="Пользователей: "+S.Users.Count+"     Кормушек: "+S.Feeders.Count+"     Всего выдано: "+S.Meals.Where(x=>!x.Pending).Sum(x=>x.Given).ToString("0.##")+" г     |     "+(demo?"Деморежим: без сохранения":"Данные сохраняются автоматически");
+   var ids=new HashSet<int>(S.Feeders.Where(x=>current.Admin||x.OwnerId==current.Id).Select(x=>x.Id));
    RefreshLists();
-   overview.UpdateState(S,current,VisibleFeeders().ToList(),S.Cats.Count(c=>current.Admin||c.OwnerId==current.Id));
-   Bind(schedules,S.Schedules.Where(x=>current.Admin||x.OwnerId==current.Id).Select(x=>new {x.Id,Название=x.Name,Автор=OwnerName(x.OwnerId),Начало=x.Start.ToShortDateString(),Конец=x.End.ToShortDateString(),Кормушки=string.Join(", ",x.Feeders.Select(FeederName)),Пункты=string.Join("; ",x.Slots.Select(z=>TimeSpan.FromMinutes(z.Minute).ToString(@"hh\:mm")+" — "+z.Portion+" г"))}).ToList());
-   Bind(meals,S.Meals.Where(x=>ids.Contains(x.FeederId)).OrderByDescending(x=>x.Time).Select(x=>new {x.Id,Время=x.Time,Кормушка=FeederName(x.FeederId),Кот=CatName(x.CatId),Источник=x.Source,План_г=x.Plan,Выдано_г=x.Given,Недодано_г=x.Plan-x.Given,Результат=x.Given>=x.Plan?"Выполнено":x.Given>0?"Частично":"Пропущено"}).ToList());
-   Bind(notices,S.Notices.Where(x=>ids.Contains(x.FeederId)).OrderByDescending(x=>x.Time).Select(x=>new {x.Id,Время=x.Time,Кормушка=FeederName(x.FeederId),Причина=x.Text,Статус=x.Resolved?"Обработано":"Новое"}).ToList());
-   Bind(logs,S.Logs.Where(x=>current.Admin||x.OwnerId==current.Id).OrderByDescending(x=>x.Time).Select(x=>new {Время=x.Time,Пользователь=x.Actor,Кормушка=FeederName(x.FeederId),Событие=x.Text}).ToList());
+   overview.UpdateState(S,current,VisibleFeeders().ToList(),S.Cats.Count(c=>!c.Archived && (current.Admin||c.OwnerId==current.Id)));
+   Bind(schedules,S.Schedules.Where(x=>current.Admin||x.OwnerId==current.Id).Select(x=>new {x.Id,Название=x.Name,Автор=OwnerName(x.OwnerId),Статус=x.Paused?"Пауза":x.Feeders.Count==0?"Шаблон":"Включено",Дни=string.Join(" ",Week.Where((d,i)=>(x.Days&(1<<i))!=0)),Начало=x.Start.ToShortDateString(),Конец=x.End.ToShortDateString(),Кормушки=string.Join(", ",Numbered(x.Feeders.Select(FeederName))),Пункты=string.Join("; ",x.Slots.Select(z=>TimeSpan.FromMinutes(z.Minute).ToString(@"hh\:mm")+" — "+z.Portion+" г"))}).ToList());
+   Bind(meals,S.Meals.Where(x=>!x.Pending && ids.Contains(x.FeederId)).OrderByDescending(x=>x.Time).Select(x=>new {x.Id,Время=x.Time,Кормушка=FeederName(x.FeederId),Кот=CatName(x.CatId),Источник=x.Source,Данные=S.Feeders.Single(f=>f.Id==x.FeederId).Measurement,План_г=x.Plan,Выдано_г=x.Given,Недодано_г=x.Plan-x.Given,Результат=x.Given>=x.Plan?"Выполнено":x.Given>0?"Частично":"Пропущено"}).ToList());
+   Bind(notices,S.Notices.Where(x=>!x.Pending && (ids.Contains(x.FeederId)||S.Feeders.Any(f=>f.Id==x.FeederId && f.Guests.Contains(current.Id)))).OrderByDescending(x=>x.Time).Select(x=>new {x.Id,Время=x.Time,Кормушка=FeederName(x.FeederId),Причина=x.Text,Статус=x.Resolved?"Устранено":x.Closed?"Закрыто":x.Seen?"Просмотрено":"Новое"}).ToList());
+   Bind(logs,S.Logs.Where(x=>!x.Pending && (current.Admin||x.OwnerId==current.Id)).OrderByDescending(x=>x.Time).Select(x=>new {Время=x.Time,Пользователь=x.Actor,Кормушка=FeederName(x.FeederId),Событие=EventText(x.Text)}).ToList());
 
    RefreshAnalytics();
   }
@@ -378,18 +444,69 @@ namespace CatFeeder {
    feeders.Tag=feederFind!=null&&feederFind.Text.Trim().Length>0?noMatch:null;
    cats.Tag=catFind!=null&&catFind.Text.Trim().Length>0?noMatch:null;
    if(users!=null)users.Tag=userFind!=null&&userFind.Text.Trim().Length>0?noMatch:null;
+   if(simulation!=null)Bind(simulation,S.Feeders.Where(f=>!f.Archived&&f.OwnerId==current.Id)
+    .Select(f=>new {f.Id,Название=f.Name,Тип=f.Kind,Сценарий=f.Fault,Бак_г=f.Tank,Миска_г=Math.Round(f.Bowl,2),
+     Заряд=f.Battery,Износ=f.Wear,Случайные_сбои=f.RandomFaults?"Да":"Нет"}).ToList());
    Bind(feeders,VisibleFeeders().Where(f=>Matches(feederFind,f.Name,OwnerName(f.OwnerId),CatName(f.CatId),f.Kind,f.Tags))
-    .Select(f=>new {f.Id,Название=f.Name,Владелец=OwnerName(f.OwnerId),Кот=CatName(f.CatId),Тип=f.Kind,
-      Бак_г=f.Tank,Миска_г=Math.Round(f.Bowl,2),Заряд=f.Battery.ToString("0.##")+" %",Износ=f.Wear.ToString("0.##")+" %",
-      Состояние=OverviewPanel.FeederStatus(f),Метки=f.Tags}).ToList());
-   Bind(cats,S.Cats.Where(x=>(current.Admin||x.OwnerId==current.Id)&&Matches(catFind,x.Name,OwnerName(x.OwnerId)))
-    .Select(c=>new {c.Id,Имя=c.Name,Владелец=OwnerName(c.OwnerId),Норма_г=c.DailyNorm,Ритм=c.Rhythm}).ToList());
+    .Select(f=>new {f.Id,Название=f.Name,Владелец=OwnerName(f.OwnerId),Кот=CatName(f.CatId),Тип=f.Kind,Доступ=current.Admin?"Администратор":f.OwnerId==current.Id?"Владелец":"Доверенный",
+      Состояние=OverviewPanel.FeederStatus(f),Данные=f.Measurement,
+      Бак_г=f.Offline?"—":f.Tank.ToString("0.##"),Миска_г=f.Offline?"—":f.Bowl.ToString("0.##"),
+      Заряд=f.Offline?"—":f.Battery.ToString("0.##")+" %",Износ=f.Offline?"—":f.Wear.ToString("0.##")+" %",
+      Прогноз=E.Forecast(f),Метки=f.Tags}).ToList());
+   Bind(cats,S.Cats.Where(x=>!x.Archived && (current.Admin||x.OwnerId==current.Id)&&Matches(catFind,x.Name,OwnerName(x.OwnerId)))
+    .Select(c=>new {c.Id,Имя=c.Name,Владелец=OwnerName(c.OwnerId),Норма_г=c.DailyNorm,План_на_день=E.Planned(c.Id,E.Now(c.OwnerId).Date),Выдано_сегодня=E.Issued(c.Id,E.Now(c.OwnerId).Date,true),Ритм=c.Rhythm}).ToList());
    if(current.Admin)Bind(users,S.Users.Where(x=>Matches(userFind,x.Login,x.Admin?"Администратор":"Владелец"))
     .OrderByDescending(x=>x.Admin).ThenBy(x=>x.Login).Select(x=>new {x.Id,Логин=x.Login,Роль=x.Admin?"Администратор":"Владелец",
-      Кормушек=S.Feeders.Count(f=>f.OwnerId==x.Id),Котов=S.Cats.Count(c=>c.OwnerId==x.Id)}).ToList());
+      Кормушек=S.Feeders.Count(f=>!f.Archived&&f.OwnerId==x.Id),Котов=S.Cats.Count(c=>!c.Archived&&c.OwnerId==x.Id)}).ToList());
   }
   void Register() {using(var d=new Editor("Новый владелец")){var login=d.TextField("Логин","");var pass=d.TextField("Пароль","");pass.UseSystemPasswordChar=true;d.ValidateAction=delegate{E.Register(current,login.Text,pass.Text,false);};d.ShowDialog(this);}}
-  void AddFeeder() {var owners=S.Users.Where(x=>!x.Admin).ToList();if(owners.Count==0)throw new ArgumentException("Сначала зарегистрируйте владельца.");using(var d=new Editor("Новая кормушка")){var name=d.TextField("Название","");var owner=d.Choice("Владелец",owners.Select(x=>x.Login),null);var kind=d.Choice("Тип",new[]{"Дозатор","Весы и винт"},null);d.ValidateAction=delegate{E.AddFeeder(current,owners[owner.SelectedIndex].Id,name.Text,kind.Text);};d.ShowDialog(this);}}
+  void AddFeeder() {
+   var owners=S.Users.Where(x=>!x.Admin).ToList();
+   if(owners.Count==0)throw new ArgumentException("Сначала зарегистрируйте владельца.");
+   using(var d=new Editor("Новая кормушка")) {
+    var name=d.TextField("Название","");
+    var owner=current.Admin?d.Choice("Владелец",Numbered(owners.Select(x=>x.Login)),null):null;
+    var kind=d.Choice("Тип",new[]{"Без весов — дозатор фиксированных порций","С весами — винтовая подача"},null);
+    d.ValidateAction=delegate {
+     int ownerId=current.Admin?owners[owner.SelectedIndex].Id:current.Id;
+     E.AddFeeder(current,ownerId,name.Text,kind.SelectedIndex==0?"Дозатор":"Весы и винт");
+    };
+    d.ShowDialog(this);
+   }
+  }
+  void Transfer() {
+   var f=SelectedFeeder();
+   var owners=S.Users.Where(x=>!x.Admin && x.Id!=f.OwnerId).ToList();
+   if(owners.Count==0)throw new ArgumentException("Нет другого владельца.");
+   using(var d=new Editor("Передать устройство — "+f.Name)) {
+    var target=d.Choice("Новый владелец. Расписания и доступ будут сняты. История останется у прежнего владельца.",Numbered(owners.Select(x=>x.Login)),null);
+    d.ValidateAction=delegate{E.Transfer(current,f,owners[target.SelectedIndex]);};
+    d.ShowDialog(this);
+   }
+  }
+  void Share() {
+   var f=SelectedFeeder();E.Own(current,f);
+   using(var d=new Editor("Доступ к устройству — "+f.Name)) {
+    var login=d.TextField("Логин другого владельца. Уже имеют доступ: "+(f.Guests.Count==0?"никто":string.Join(", ",Numbered(f.Guests.Select(OwnerName)))),"");
+    var action=d.Choice("Просмотр устройства, уведомления и ручная выдача",new[]{"Предоставить доступ","Отозвать доступ"},null);
+    d.ValidateAction=delegate{E.Share(current,f,login.Text,action.SelectedIndex==0);};d.ShowDialog(this);
+   }
+  }
+  void Detach(bool archive) {
+   var f=SelectedFeeder();E.Own(current,f);
+   string message=archive?"Убрать устройство в архив без восстановления? Доступ других пользователей будет отозван.":"Отвязать кота?";
+   if(MessageBox.Show(this,message+" Расписания будут сняты. История сохранится.",f.Name,MessageBoxButtons.YesNo)==DialogResult.Yes)E.Detach(current,f,archive);
+  }
+  void ArchiveCat() {
+   var cat=S.Cats.Single(x=>x.Id==Selected(cats));
+   if(MessageBox.Show(this,"Отправить профиль в архив без восстановления? История сохранится.",cat.Name,MessageBoxButtons.YesNo)==DialogResult.Yes)E.ArchiveCat(current,cat);
+  }
+  static readonly string[] Week={"Пн","Вт","Ср","Чт","Пт","Сб","Вс"};
+  void ToggleSchedule() {
+   var old=S.Schedules.Single(x=>x.Id==Selected(schedules));
+   var copy=new Schedule{Id=old.Id,Name=old.Name,Start=old.Start,End=old.End,Slots=old.Slots,Feeders=old.Feeders,Days=old.Days,Paused=!old.Paused};
+   E.SaveSchedule(current,copy,false);
+  }
   void EditCat(bool edit) {
    var old=edit?S.Cats.Single(x=>x.Id==Selected(cats)):null;
    using(var d=new Editor(edit?"Профиль кота":"Новый кот")) {
@@ -400,7 +517,11 @@ namespace CatFeeder {
     d.ValidateAction=delegate {
      if(string.IsNullOrWhiteSpace(name.Text))throw new ArgumentException("Укажите имя.");
      if(current.Admin || old!=null&&old.OwnerId!=current.Id)throw new ArgumentException("Нет доступа.");
-     if(old==null){old=new Cat{Id=S.NextId++,OwnerId=current.Id};S.Cats.Add(old);}
+     if(old!=null && norm.Value<old.DailyNorm){
+      decimal planned=E.Planned(old.Id,S.Clock.Date);
+      if(planned>norm.Value && !E.ConfirmLimit("Сегодня запланировано "+planned+" г. Снизить норму до "+norm.Value+" г?"))throw new ArgumentException("Норма не изменена.");
+     }
+     if(old==null){old=new Cat{Id=S.Allocate(S.Cats,x=>x.Id),OwnerId=current.Id};S.Cats.Add(old);}
      old.Name=name.Text.Trim(); old.DailyNorm=norm.Value; old.Rhythm=rhythm.Text;
      E.Record(current,current.Id,0,"Сохранён профиль кота "+old.Name+", ритм питания — "+old.Rhythm);
     };
@@ -409,17 +530,19 @@ namespace CatFeeder {
   }
   void EditFeeder() {
    var f=SelectedFeeder();E.Own(current,f);
-   var ownCats=S.Cats.Where(x=>x.OwnerId==current.Id).ToList();
+   Engine.Connected(f);
+   var ownCats=S.Cats.Where(x=>!x.Archived && x.OwnerId==current.Id).ToList();
    if(ownCats.Count==0) throw new ArgumentException("Сначала добавьте кота на вкладке «Коты».");
    using(var d=new Editor("Настройка кормушки")) {
     var name=d.TextField("Название",f.Name);
-    var cat=d.Choice("Кот",ownCats.Select(x=>x.Id+": "+x.Name),ownCats.Where(x=>x.Id==f.CatId).Select(x=>x.Id+": "+x.Name).FirstOrDefault());
+    var cat=d.Choice("Кот",Numbered(ownCats.Select(x=>x.Name)),null);
+    cat.SelectedIndex=Math.Max(0,ownCats.FindIndex(x=>x.Id==f.CatId));
     var tags=d.TextField("Метки через точку с запятой",f.Tags);
     var cap=d.Number("Вместимость бака, г",f.Capacity,10,100000);
     var bowl=d.Number("Вместимость миски, г",f.BowlCapacity,1,Math.Max(100000,f.BowlCapacity));
-    var dose=d.Number("Фиксированная доза, г (для дозатора)",f.Dose,1,1000);
-    var rate=d.Number("Скорость винтовой подачи, г/с",f.Rate,1,100);
-    d.ValidateAction=delegate { E.ConfigureFeeder(current,f,name.Text,ownCats[cat.SelectedIndex].Id,tags.Text,cap.Value,dose.Value,rate.Value,bowl.Value); };
+    var dose=f.Kind=="Дозатор"?d.Number("Фиксированная доза, г",f.Dose,1,1000):null;
+    var rate=f.Kind=="Дозатор"?null:d.Number("Скорость винтовой подачи, г/с",f.Rate,1,100);
+    d.ValidateAction=delegate { E.ConfigureFeeder(current,f,name.Text,ownCats[cat.SelectedIndex].Id,tags.Text,cap.Value,dose==null?f.Dose:dose.Value,rate==null?f.Rate:rate.Value,bowl.Value); };
     d.ShowDialog(this);
    }
   }
@@ -451,23 +574,27 @@ namespace CatFeeder {
    }
   }
   void Refill() {var f=SelectedFeeder();using(var d=new Editor("Пополнение — "+f.Name)){var n=d.Number("Добавить корма, г. Свободно: "+(f.Capacity-f.Tank),Math.Min(500,f.Capacity-f.Tank),0,100000);d.ValidateAction=delegate{E.Refill(current,f,n.Value);};d.ShowDialog(this);}}
-  void Feed() {var f=SelectedFeeder();using(var d=new Editor("Ручное кормление — "+f.Name)){var n=d.Number("Порция, г"+(f.Kind=="Дозатор"?" (кратно "+f.Dose+")":""),f.Kind=="Дозатор"?f.Dose:20,1,100000);d.ValidateAction=delegate{E.Feed(current,f,n.Value);};d.ShowDialog(this);}}
-  void SetFault() {var f=SelectedFeeder();using(var d=new Editor("Сценарий неисправности")){var fault=d.Choice("Неисправность (действует до ручного отключения)",new[]{"Нет","Потеря связи","Ошибка датчика","Заклинивание"},f.Fault);var jam=d.Number("Заклинивание после выдачи, г",f.JamAfter,0,10000);d.ValidateAction=delegate{E.Own(current,f);f.JamAfter=jam.Value;E.Fault(current,f,fault.Text);};d.ShowDialog(this);}}
+  void Feed() {var f=SelectedFeeder();Engine.Connected(f);using(var d=new Editor("Ручное кормление — "+f.Name)){bool doses=f.Kind=="Дозатор";
+    var n=d.Number(doses?"Количество доз по "+f.Dose+" г (расчётная масса)":"Порция по весам, г",doses?1:Math.Min(20,f.Capacity),1,doses?Math.Floor(f.Capacity/f.Dose):f.Capacity);
+    d.ValidateAction=delegate{E.Feed(current,f,doses?n.Value*f.Dose:n.Value);};d.ShowDialog(this);}}
+  void SetFault() {var f=SelectedFeeder();using(var d=new Editor("Сценарий неисправности")){var fault=d.Choice("Неисправность (действует до ручного отключения)",f.Kind=="Дозатор"?new[]{"Нет","Потеря связи","Заклинивание"}:new[]{"Нет","Потеря связи","Ошибка датчика","Заклинивание"},f.Fault);var jam=d.Number("Заклинивание после выдачи, г",f.JamAfter,0,10000);jam.Enabled=fault.Text=="Заклинивание";fault.SelectedIndexChanged+=delegate{jam.Enabled=fault.Text=="Заклинивание";};d.ValidateAction=delegate{E.Own(current,f);f.JamAfter=jam.Value;E.Fault(current,f,fault.Text);};d.ShowDialog(this);}}
   void EditSchedule(bool edit) {
    Schedule old=edit?S.Schedules.Single(x=>x.Id==Selected(schedules)):null;if(old!=null&&old.OwnerId!=current.Id)throw new ArgumentException("Можно редактировать только свои расписания.");
    using(var d=new Editor("Расписание кормлений")) {
     var name=d.TextField("Название",old==null?"Ежедневное":old.Name);var start=d.Date("С даты",old==null?S.Clock.Date:old.Start);var end=d.Date("По дату включительно",old==null?S.Clock.Date.AddDays(1):old.End);
     var slots=d.Multi("По одному пункту на строку: ЧЧ:ММ порция_в_граммах",old==null?"08:00 20\r\n18:00 30":string.Join("\r\n",old.Slots.Select(x=>TimeSpan.FromMinutes(x.Minute).ToString(@"hh\:mm")+" "+x.Portion)));
-    var list=VisibleFeeders().ToList();var checks=d.Checks("Назначить кормушкам",list.Select(x=>x.Id+": "+x.Name),old==null?new string[0]:list.Where(x=>old.Feeders.Contains(x.Id)).Select(x=>x.Id+": "+x.Name));
-    d.ValidateAction=delegate {var sc=new Schedule {Id=old==null?0:old.Id,Name=name.Text.Trim(),Start=start.Value.Date,End=end.Value.Date};foreach(string line in slots.Lines.Where(x=>!string.IsNullOrWhiteSpace(x))) {var parts=line.Trim().Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);TimeSpan time;decimal portion;if(parts.Length!=2||!TimeSpan.TryParseExact(parts[0],@"hh\:mm",CultureInfo.InvariantCulture,out time)||!decimal.TryParse(parts[1],out portion))throw new ArgumentException("Пример строки: 08:00 20");sc.Slots.Add(new Slot{Minute=(int)time.TotalMinutes,Portion=portion});}foreach(int i in checks.CheckedIndices)sc.Feeders.Add(list[i].Id);E.SaveSchedule(current,sc,false);};d.ShowDialog(this);
+    var days=d.Checks("Дни недели",Week,Week.Where((x,i)=>old==null||(old.Days&(1<<i))!=0));
+    var list=VisibleFeeders().Where(f=>f.OwnerId==current.Id).ToList();var labels=Numbered(list.Select(x=>x.Name));
+    var checks=d.Checks("Назначить кормушкам",labels,labels.Where((label,i)=>old!=null && old.Feeders.Contains(list[i].Id)));
+    d.ValidateAction=delegate {var sc=new Schedule {Days=days.CheckedIndices.Cast<int>().Sum(i=>1<<i),Paused=old!=null&&old.Paused,Id=old==null?0:old.Id,Name=name.Text.Trim(),Start=start.Value.Date,End=end.Value.Date};foreach(string line in slots.Lines.Where(x=>!string.IsNullOrWhiteSpace(x))) {var parts=line.Trim().Split(new[]{' ','\t'},StringSplitOptions.RemoveEmptyEntries);TimeSpan time;decimal portion;if(parts.Length!=2||!TimeSpan.TryParseExact(parts[0],@"hh\:mm",CultureInfo.InvariantCulture,out time)||!decimal.TryParse(parts[1],out portion))throw new ArgumentException("Пример строки: 08:00 20");sc.Slots.Add(new Slot{Minute=(int)time.TotalMinutes,Portion=portion});}foreach(int i in checks.CheckedIndices)sc.Feeders.Add(list[i].Id);E.SaveSchedule(current,sc,false);};d.ShowDialog(this);
    }
   }
-  void DeleteSchedule() {var sc=S.Schedules.Single(x=>x.Id==Selected(schedules));if(sc.OwnerId!=current.Id||current.Admin)throw new ArgumentException("Нет доступа.");if(MessageBox.Show("Удалить расписание? История кормлений сохранится.","Удаление",MessageBoxButtons.YesNo)==DialogResult.Yes){S.Schedules.Remove(sc);E.Record(current,current.Id,0,"Удалено расписание "+sc.Name);}}
-  void ExportSchedule() {var sc=S.Schedules.Single(x=>x.Id==Selected(schedules));if(!current.Admin&&sc.OwnerId!=current.Id)throw new ArgumentException("Нет доступа.");using(var d=new SaveFileDialog {Filter="JSON|*.json",FileName="schedule.json"})if(d.ShowDialog()==DialogResult.OK){var copy=new Schedule{Name=sc.Name,Start=sc.Start,End=sc.End,Slots=sc.Slots};File.WriteAllText(d.FileName,Storage.Json().Serialize(copy));E.Record(current,current.Id,0,"Экспортировано расписание "+sc.Name);}}
-  void ImportSchedule() {using(var d=new OpenFileDialog {Filter="JSON|*.json"})if(d.ShowDialog()==DialogResult.OK){if(new FileInfo(d.FileName).Length>1000000)throw new ArgumentException("Файл слишком большой.");var sc=Storage.Json().Deserialize<Schedule>(File.ReadAllText(d.FileName));if(sc==null||sc.Slots==null||sc.Slots.Count>1000)throw new ArgumentException("Неверный файл расписания.");sc.Start=sc.Start.ToLocalTime();sc.End=sc.End.ToLocalTime();sc.Id=0;sc.Feeders=new List<int>();E.SaveSchedule(current,sc,true);MessageBox.Show("Шаблон импортирован без назначений. Владелец может выбрать кормушки через «Редактировать / назначить».");}}
-  void ShowAttempts() {var m=S.Meals.Single(x=>x.Id==Selected(meals));MessageBox.Show(string.Join("\r\n",S.Attempts.Where(x=>x.MealId==m.Id).Select(x=>x.Time.ToString("dd.MM HH:mm:ss")+": "+x.Given+" / "+x.Requested+" г — "+x.Result)),"Попытки кормления #"+m.Id);}
+  void DeleteSchedule() {var sc=S.Schedules.Single(x=>x.Id==Selected(schedules));if(sc.OwnerId!=current.Id||current.Admin)throw new ArgumentException("Нет доступа.");foreach(var f in S.Feeders.Where(x=>sc.Feeders.Contains(x.Id)))Engine.Connected(f);if(MessageBox.Show("Удалить расписание? История кормлений сохранится.","Удаление",MessageBoxButtons.YesNo)==DialogResult.Yes){S.Schedules.Remove(sc);E.Record(current,current.Id,0,"Удалено расписание "+sc.Name);}}
+  void ExportSchedule() {var sc=S.Schedules.Single(x=>x.Id==Selected(schedules));if(!current.Admin&&sc.OwnerId!=current.Id)throw new ArgumentException("Нет доступа.");using(var d=new SaveFileDialog {Filter="JSON|*.json",FileName="schedule.json"})if(d.ShowDialog()==DialogResult.OK){var copy=new Schedule{Days=sc.Days,Paused=sc.Paused,Name=sc.Name,Start=sc.Start,End=sc.End,Slots=sc.Slots};File.WriteAllText(d.FileName,Storage.Json().Serialize(copy));E.Record(current,current.Id,0,"Экспортировано расписание "+sc.Name);}}
+  void ImportSchedule() {using(var d=new OpenFileDialog {Filter="JSON|*.json"})if(d.ShowDialog()==DialogResult.OK){if(new FileInfo(d.FileName).Length>1000000)throw new ArgumentException("Файл слишком большой.");var sc=Storage.Json().Deserialize<Schedule>(File.ReadAllText(d.FileName));if(sc==null||sc.Slots==null||sc.Slots.Count>1000)throw new ArgumentException("Неверный файл расписания.");sc.Start=sc.Start.ToLocalTime();sc.End=sc.End.ToLocalTime();sc.Id=0;sc.Feeders=new List<int>();E.SaveSchedule(current,sc,true);MessageBox.Show(current.Admin?"Шаблон импортирован. Для передачи владельцу экспортируйте его в JSON.":"Выберите кормушки через «Редактировать / назначить».");}}
+  void ShowAttempts() {var m=S.Meals.Single(x=>x.Id==Selected(meals));MessageBox.Show(string.Join("\r\n",S.Attempts.Where(x=>x.MealId==m.Id).Select((x,i)=>(i+1)+". "+x.Time.ToString("dd.MM HH:mm:ss")+": "+x.Given+" / "+x.Requested+" г — "+x.Result)),"Попытки кормления № "+(meals.CurrentRow.Index+1));}
   static string Csv(string s) {s=s??"";if(s.Length>0&&"=+-@".Contains(s[0]))s="'"+s;return "\""+s.Replace("\"","\"\"")+"\"";}
-  void ExportLogs() {using(var d=new SaveFileDialog {Filter="CSV|*.csv",FileName="events.csv"})if(d.ShowDialog()==DialogResult.OK){var rows=new List<string>{"Время;Пользователь;Кормушка;Событие"};rows.AddRange(S.Logs.Where(x=>current.Admin||x.OwnerId==current.Id).Select(x=>string.Join(";",new[]{Csv(x.Time.ToString("yyyy-MM-dd HH:mm:ss")),Csv(x.Actor),Csv(FeederName(x.FeederId)),Csv(x.Text)})));File.WriteAllLines(d.FileName,rows,new System.Text.UTF8Encoding(true));E.Record(current,current.Id,0,"Экспортирован журнал событий");}}
+  void ExportLogs() {using(var d=new SaveFileDialog {Filter="CSV|*.csv",FileName="events.csv"})if(d.ShowDialog()==DialogResult.OK){var rows=new List<string>{"№;Время;Пользователь;Кормушка;Событие"};rows.AddRange(S.Logs.Where(x=>!x.Pending && (current.Admin||x.OwnerId==current.Id)).Select((x,i)=>string.Join(";",new[]{(i+1).ToString(),Csv(x.Time.ToString("yyyy-MM-dd HH:mm:ss")),Csv(x.Actor),Csv(FeederName(x.FeederId)),Csv(EventText(x.Text))})));File.WriteAllLines(d.FileName,rows,new System.Text.UTF8Encoding(true));E.Record(current,current.Id,0,"Экспортирован журнал событий");}}
   void RefreshAnalytics() {
    if(from==null||stats==null)return;
    var start=from.Value.Date;var finish=to.Value.Date.AddDays(1);
@@ -481,14 +608,14 @@ namespace CatFeeder {
     chart.SetValues(new string[0],new decimal[0][],rangeError);
     return;
    }
-   var ownCats=S.Cats.Where(x=>current.Admin||x.OwnerId==current.Id).ToList();var ids=new HashSet<int>(VisibleFeeders().Select(x=>x.Id));
-   Bind(stats,ownCats.Select(c=>new {c.Id,Кот=c.Name,Норма_г_в_день=c.DailyNorm,План_г=S.Meals.Where(m=>m.CatId==c.Id&&m.Time>=start&&m.Time<finish).Sum(m=>m.Plan),Выдано_г=S.Attempts.Where(a=>a.Time>=start&&a.Time<finish&&S.Meals.Any(m=>m.Id==a.MealId&&m.CatId==c.Id)).Sum(a=>a.Given),Съедено_г=Math.Round(S.Eating.Where(e=>e.CatId==c.Id&&e.Time>=start&&e.Time<finish).Sum(e=>e.Grams),2),Неполных_кормлений=S.Meals.Count(m=>m.CatId==c.Id&&m.Time>=start&&m.Time<finish&&m.Given<m.Plan)}).ToList());
+   var ownCats=S.Cats.Where(x=>current.Admin||x.OwnerId==current.Id).ToList();var ids=new HashSet<int>(S.Feeders.Where(x=>current.Admin||x.OwnerId==current.Id).Select(x=>x.Id));
+   Bind(stats,ownCats.Select(c=>new {c.Id,Кот=c.Name,Норма_г_в_день=c.DailyNorm,Источник=S.Feeders.Any(f=>f.Kind=="Дозатор"&&(f.CatId==c.Id||S.Meals.Any(m=>m.CatId==c.Id&&m.FeederId==f.Id)))?"Есть оценки":"Весы",План_г=S.Meals.Where(m=>!m.Pending&&m.CatId==c.Id&&m.Time>=start&&m.Time<finish).Sum(m=>m.Plan),Выдано_г=S.Attempts.Where(a=>a.Time>=start&&a.Time<finish&&S.Meals.Any(m=>!m.Pending&&m.Id==a.MealId&&m.CatId==c.Id)).Sum(a=>a.Given),Съедено_г=Math.Round(S.Eating.Where(e=>!e.Pending&&e.CatId==c.Id&&e.Time>=start&&e.Time<finish).Sum(e=>e.Grams),2),Неполных_кормлений=S.Meals.Count(m=>!m.Pending&&m.CatId==c.Id&&m.Time>=start&&m.Time<finish&&m.Given<m.Plan)}).ToList());
    var labels=new List<string>();var daily=new List<decimal[]>();
-   var visibleMeals=S.Meals.Where(m=>ids.Contains(m.FeederId)).ToList();
+   var visibleMeals=S.Meals.Where(m=>!m.Pending&&ids.Contains(m.FeederId)).ToList();
    var mealIds=new HashSet<int>(visibleMeals.Select(m=>m.Id));
    var plan=visibleMeals.GroupBy(m=>m.Time.Date).ToDictionary(g=>g.Key,g=>g.Sum(m=>m.Plan));
    var given=S.Attempts.Where(a=>mealIds.Contains(a.MealId)).GroupBy(a=>a.Time.Date).ToDictionary(g=>g.Key,g=>g.Sum(a=>a.Given));
-   var eaten=S.Eating.Where(e=>ids.Contains(e.FeederId)).GroupBy(e=>e.Time.Date).ToDictionary(g=>g.Key,g=>g.Sum(e=>e.Grams));
+   var eaten=S.Eating.Where(e=>!e.Pending&&ids.Contains(e.FeederId)).GroupBy(e=>e.Time.Date).ToDictionary(g=>g.Key,g=>g.Sum(e=>e.Grams));
    for(var day=start;day<finish;day=day.AddDays(1)){
     decimal p,g,e;plan.TryGetValue(day,out p);given.TryGetValue(day,out g);eaten.TryGetValue(day,out e);
     labels.Add(day.ToString("dd.MM"));daily.Add(new[]{p,g,e});

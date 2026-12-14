@@ -77,6 +77,7 @@ namespace CatFeeder {
   static bool NeedsAttention(Feeder f) {return FeederStatus(f)!="Готова";}
   static bool Stopped(Feeder f) {return f.Fault!="Нет"||f.Battery<=0||f.Wear>=100;}
   internal static string FeederStatus(Feeder f) {
+   if(f.Offline)return "Нет связи";
    if(f.Battery<=0)return "Нет заряда";
    if(f.Wear>=100)return "Нужен ремонт";
    if(f.Fault!="Нет")return f.Fault;
@@ -85,7 +86,7 @@ namespace CatFeeder {
    if(f.Battery<=15 || f.Battery*20<minimum)return "Мало заряда";
    if(f.Wear>=90 || (100-f.Wear)*100<minimum)return "Высокий износ";
    if(f.Tank<=0)return "Бак пуст";
-   if(f.Tank<=f.Capacity/5)return "Мало корма";
+   if(f.Tank<minimum || f.Tank<=f.Capacity/5)return "Мало корма";
    return f.CatId==0?"Кот не назначен":"Готова";
   }
   internal sealed class Upcoming {
@@ -102,7 +103,8 @@ namespace CatFeeder {
      foreach(var slot in plan.Slots.Where(x=>x.Minute>=0&&x.Minute<1440)) {
       var time=first.AddMinutes(slot.Minute);
       if(time<=state.Clock)time=time.AddDays(1);
-      if(time.Date<=plan.End.Date&&(best==null||time<best.Time))
+      int skip=0;while(skip<7 && !plan.Runs(time)){time=time.AddDays(1);skip++;}
+      if(skip<7 && time.Date<=plan.End.Date&&(best==null||time<best.Time))
        best=new Upcoming {Time=time,Feeder=f,Grams=slot.Portion};
      }
     }
@@ -117,15 +119,15 @@ namespace CatFeeder {
    if(admin){metric[2].Text=state.Users.Count.ToString();metricDetail[2].Text="Владельцев: "+state.Users.Count(u=>!u.Admin);}
    else {
     var today=state.Clock.Date;
-    var meals=new HashSet<int>(state.Meals.Where(m=>ids.Contains(m.FeederId)).Select(m=>m.Id));
+    var meals=new HashSet<int>(state.Meals.Where(m=>!m.Pending&&ids.Contains(m.FeederId)).Select(m=>m.Id));
     metric[2].Text=state.Attempts.Where(a=>a.Time.Date==today&&meals.Contains(a.MealId)).Sum(a=>a.Given).ToString("0.##")+" г";
     metricDetail[2].Text="За текущие модельные сутки";
    }
    var ordered=visible.OrderByDescending(NeedsAttention).ThenBy(f=>f.Name,StringComparer.CurrentCultureIgnoreCase).Take(3).ToArray();
-   for(int i=0;i<cards.Count;i++)cards[i].Set(i<ordered.Length?ordered[i]:null);
-   if(ordered.Length==0)cards[0].SetEmpty(admin?"Зарегистрируй владельца и добавь первую кормушку.":"Администратор ещё не назначил тебе кормушку.");
+   for(int i=0;i<cards.Count;i++)cards[i].Set(i<ordered.Length?ordered[i]:null,i+1);
+   if(ordered.Length==0)cards[0].SetEmpty(admin?"Зарегистрируй владельца и добавь первую кормушку.":"Открой «Кормушки» и добавь первую кормушку.");
    if(admin) {
-    var unseen=state.Notices.Count(n=>!n.Resolved&&ids.Contains(n.FeederId));
+    var unseen=state.Notices.Count(n=>!n.Pending&&!n.Closed&&!n.Resolved&&ids.Contains(n.FeederId));
     next.Text=alerts==0?"Всё спокойно":alerts+" к проверке";
     nextDetail.Text=alerts==0?"Нет кормушек с пустым баком, низким запасом или неисправностью.":unseen>0?
      "Необработанных уведомлений: "+unseen+". Проверь вкладки «Кормушки» и «Уведомления».":
@@ -156,13 +158,13 @@ namespace CatFeeder {
     name.Text=text;name.ForeColor=Theme.Muted;
     Layout.SetColumnSpan(name,3);name.Visible=true;
    }
-   internal void Set(Feeder f) {
+   internal void Set(Feeder f,int number) {
     Layout.SetColumnSpan(name,1);name.ForeColor=Theme.Ink;
     current=f;name.Visible=status.Visible=link.Visible=f!=null;
     Layout.BackColor=f==null?Soft:Theme.White;
     if(f==null)return;
-    name.Text=f.Name;
-    status.Text=FeederStatus(f)+"  ·  "+f.Tank.ToString("0.##")+" г";
+    name.Text=number+": "+f.Name;
+    status.Text=f.Offline?"Нет связи":FeederStatus(f)+"  ·  "+f.Tank.ToString("0.##")+" г";
     status.ForeColor=NeedsAttention(f)?(Stopped(f)?Red:GoldInk):Theme.Accent;
     status.BackColor=Stopped(f)?RedSoft:Theme.White;
    }
