@@ -1,0 +1,211 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Страница-1" id="-CFm-azEMI5ROKEVoo2a">
+    <mxGraphModel dx="3679" dy="2007" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n1" parent="1" style="text;html=0;align=center;fontFamily=Arial;fontSize=35;fontStyle=1;" value="Use Case Diagram — Кормушка для кота" vertex="1">
+          <mxGeometry height="55" width="1700" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="n2" parent="1" style="rounded=0;whiteSpace=wrap;html=0;fillColor=none;strokeColor=#64748b;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="3795" width="810" x="445" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=26;fontStyle=1;fontColor=#172033;" value="Система управления кормушками для котов" vertex="1">
+          <mxGeometry height="55" width="770" x="465" y="132" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Покормить кота вручную" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Создавать, изменять и сохранять&#10;расписания" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Инициировать пополнение бака&#10;в симуляторе" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="735" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Назначать метки своим кормушкам" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="865" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать состояние и прогноз&#10;для доступных кормушек" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="995" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать и экспортировать&#10;журнал своих кормушек" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="1125" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#f1e9ff;strokeColor=#8055b2;strokeWidth=2;fontFamily=Arial;fontSize=19;" value="Управлять профилями котов:&#10;имя, суточная норма,&#10;привязка к кормушке" vertex="1">
+          <mxGeometry height="116" width="580" x="560" y="1255" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#f1e9ff;strokeColor=#8055b2;strokeWidth=2;fontFamily=Arial;fontSize=19;" value="Запускать / отключать неисправности&#10;своих кормушек: заклинивание,&#10;потеря связи, ошибка датчика" vertex="1">
+          <mxGeometry height="116" width="580" x="560" y="1385" as="geometry" />
+        </mxCell>
+        <mxCell id="n12" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fff8e8;strokeColor=#a98028;strokeWidth=2;fontFamily=Arial;fontSize=19;" value="Просматривать уведомления&#10;о сбоях, пропусках и запасе корма" vertex="1">
+          <mxGeometry height="116" width="580" x="560" y="2555" as="geometry" />
+        </mxCell>
+        <mxCell id="n13" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fff8e8;strokeColor=#a98028;strokeWidth=2;fontFamily=Arial;fontSize=19;" value="Просматривать аналитику питания:&#10;план / выдано / съедено,&#10;сравнение дней" vertex="1">
+          <mxGeometry height="116" width="580" x="560" y="2685" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Управлять временем симуляции" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="1515" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fff8e8;strokeColor=#a98028;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Импортировать и экспортировать&#10;расписания кормления" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2945" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fff8e8;strokeColor=#a98028;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать общую статистику&#10;в строке статуса приложения" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3075" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eef3fb;strokeColor=#56749b;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Регистрировать владельцев" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3205" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eef3fb;strokeColor=#56749b;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Добавлять кормушки и закреплять&#10;их за владельцами" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3335" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eef3fb;strokeColor=#56749b;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать состояние&#10;всех кормушек" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3595" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eef3fb;strokeColor=#56749b;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать и экспортировать&#10;общий журнал событий" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3725" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#334155;strokeWidth=2;fontFamily=Arial;fontSize=25;" value="Владелец" vertex="1">
+          <mxGeometry height="140" width="70" x="145" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=0;outlineConnect=0;fillColor=#ffffff;strokeColor=#334155;strokeWidth=2;fontFamily=Arial;fontSize=25;" value="Администратор" vertex="1">
+          <mxGeometry height="140" width="70" x="1485" y="3240" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e24" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e26" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e27" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e29" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e30" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e31" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e32" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e35" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="n16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e36" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e37" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e38" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e39" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e40" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n19">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e41" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n42" parent="1" style="text;html=0;whiteSpace=wrap;align=center;verticalAlign=middle;fontFamily=Arial;fontSize=23;fontStyle=0;fontColor=#75459f;" value="Фиолетовые овалы — дополнительные функции проекта" vertex="1">
+          <mxGeometry height="50" width="960" x="370" y="3920" as="geometry" />
+        </mxCell>
+      <mxCell id="new0" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Назначать расписания кормушкам" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="a0" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="new0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="new1" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Самостоятельно регистрироваться" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="1645" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="new1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="new2" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Добавлять свои кормушки" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="1775" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="new2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="commonn12" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="commonn13" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="n13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner0" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Приостанавливать и включать&#10;расписания" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="605" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge0" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner1" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Выдавать остаток порции" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="1905" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge1" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner2" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Обслуживать механизм&#10;и заряжать аккумулятор" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2035" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge2" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner3" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Открывать и отзывать доступ&#10;к кормушке" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2165" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge3" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner4" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Отвязывать кота, архивировать&#10;устройства и профили" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2295" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge4" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="owner5" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#edf8f2;strokeColor=#3b8260;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Отмечать уведомления&#10;прочитанными или закрывать их" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2425" as="geometry" />
+        </mxCell>
+        <mxCell id="ownerEdge5" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="owner5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="transfer" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#eef3fb;strokeColor=#56749b;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Передавать кормушку&#10;другому владельцу" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="3465" as="geometry" />
+        </mxCell>
+        <mxCell id="transferEdge" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="transfer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="history" parent="1" style="ellipse;whiteSpace=wrap;html=0;fillColor=#fff8e8;strokeColor=#a98028;strokeWidth=2;fontFamily=Arial;fontSize=22;" value="Просматривать кормления&#10;и попытки выдачи" vertex="1">
+          <mxGeometry height="96" width="580" x="560" y="2815" as="geometry" />
+        </mxCell>
+        <mxCell id="historye34" edge="1" parent="1" source="n21" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="history">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="historye36" edge="1" parent="1" source="n22" style="edgeStyle=none;html=0;endArrow=none;startArrow=none;strokeColor=#64748b;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="history">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
